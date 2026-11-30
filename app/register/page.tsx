@@ -77,28 +77,33 @@ export default function RegisterPage() {
   return (
     <div className="max-w-xl mx-auto mt-6">
       <h1 className="text-3xl font-bold mb-2">Student Registration</h1>
-      <p className="text-gray-600 mb-6">
+      <p className="text-gray-600 dark:text-gray-400 mb-6">
         Register a student account to save your profile in CampusConnect.
       </p>
 
       {error && (
-        <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 p-3 rounded">
+        <div className="mb-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-3 rounded">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="mb-4 text-sm text-green-800 bg-green-50 border border-green-200 p-3 rounded flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 text-sm text-green-800 dark:text-green-200 bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 p-3 rounded flex flex-wrap items-center justify-between gap-2">
           <span>{success}</span>
-          <Link href="/dashboard" className="font-semibold underline">
-            View on Dashboard
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="font-semibold underline">
+              Log In
+            </Link>
+            <Link href="/dashboard" className="font-semibold underline">
+              View on Dashboard
+            </Link>
+          </div>
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="bg-gray-100 text-gray-900 p-6 rounded space-y-4 border border-gray-200"
+        className="bg-gray-100 dark:bg-neutral-900 p-6 rounded space-y-4 border border-gray-200 dark:border-gray-800"
       >
         <div>
           <label htmlFor="name" className="block text-sm font-semibold mb-1">
@@ -111,7 +116,7 @@ export default function RegisterPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
           />
         </div>
 
@@ -126,7 +131,7 @@ export default function RegisterPage() {
             value={studentId}
             onChange={(e) => setStudentId(e.target.value)}
             required
-            className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
           />
         </div>
 
@@ -141,7 +146,7 @@ export default function RegisterPage() {
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
             required
-            className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
           />
         </div>
 
@@ -156,7 +161,7 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
           />
         </div>
 
@@ -171,16 +176,23 @@ export default function RegisterPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full border border-gray-300 p-2 rounded bg-white text-gray-900"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
           />
         </div>
 
         <button
           type="submit"
-          className="w-full bg-black text-white p-2.5 rounded font-semibold hover:bg-gray-800 cursor-pointer"
+          className="w-full bg-black dark:bg-white text-white dark:text-black p-2.5 rounded font-semibold hover:bg-gray-800 dark:hover:bg-gray-200 cursor-pointer"
         >
           Register
         </button>
+
+        <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+          Already registered?{" "}
+          <Link href="/login" className="font-semibold underline">
+            Log in here
+          </Link>
+        </p>
       </form>
     </div>
   );

@@ -5,6 +5,10 @@ import { useCallback, useSyncExternalStore } from "react";
 export const PROJECTS_STORAGE_KEY = "campusconnect_projects";
 export const TASKS_STORAGE_KEY = "campusconnect_react_tasks";
 export const USERS_STORAGE_KEY = "campusconnect_users";
+export const CURRENT_USER_STORAGE_KEY = "campusconnect_current_user";
+export const THEME_STORAGE_KEY = "campusconnect_theme";
+
+export type ThemeMode = "light" | "dark";
 
 export interface ProjectEntry {
   id: number;
@@ -16,6 +20,7 @@ export interface ProjectEntry {
 export interface ReactTask {
   id: number;
   title: string;
+  department?: string;
   completed: boolean;
   createdAt: string;
 }
@@ -29,6 +34,8 @@ export interface RegisteredUser {
   password: string;
   createdAt: string;
 }
+
+export type SessionUser = Omit<RegisteredUser, "password">;
 
 const STORAGE_EVENT = "campusconnect:storage";
 
