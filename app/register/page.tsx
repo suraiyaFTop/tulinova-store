@@ -76,9 +76,9 @@ export default function RegisterPage() {
 
   return (
     <div className="max-w-xl mx-auto mt-6">
-      <h1 className="text-3xl font-bold mb-2">Student Registration</h1>
+      <h1 className="text-3xl font-bold mb-2">Create a TuliNova Account</h1>
       <p className="text-gray-600 dark:text-gray-400 mb-6">
-        Register a student account to save your profile in CampusConnect.
+        Register your profile to save orders, custom art requests, and quick checkout details.
       </p>
 
       {error && (
@@ -94,8 +94,8 @@ export default function RegisterPage() {
             <Link href="/login" className="font-semibold underline">
               Log In
             </Link>
-            <Link href="/dashboard" className="font-semibold underline">
-              View on Dashboard
+            <Link href="/shop" className="font-semibold underline">
+              Shop Catalog
             </Link>
           </div>
         </div>

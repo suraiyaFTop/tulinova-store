@@ -1,27 +1,39 @@
-import Link from 'next/link';
-import ThemeToggle from './ThemeToggle';
+import Link from "next/link";
+import CartNavLink from "./CartNavLink";
+import ThemeToggle from "./ThemeToggle";
 
 const NAV_LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/react-tasks', label: 'React Tasks' },
-  { href: '/register', label: 'Register' },
-  { href: '/login', label: 'Login' },
+  { href: "/", label: "Home" },
+  { href: "/shop", label: "Shop" },
+  { href: "/orders", label: "Orders" },
+  { href: "/about", label: "About" },
+  { href: "/register", label: "Register" },
+  { href: "/login", label: "Login" },
 ];
 
 export default function Navbar() {
   return (
     <nav className="bg-black text-white border-b border-gray-800 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
-      <Link href="/" className="text-xl font-bold tracking-tight">
-        CampusConnect
+      <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-7 w-7 items-center justify-center rounded bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 text-xs font-extrabold text-black"
+        >
+          TN
+        </span>
+        <span>TuliNova</span>
       </Link>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {NAV_LINKS.map((link) => (
-          <Link key={link.href} href={link.href} className="hover:underline text-sm sm:text-base">
+          <Link
+            key={link.href}
+            href={link.href}
+            className="hover:underline text-sm sm:text-base"
+          >
             {link.label}
           </Link>
         ))}
+        <CartNavLink />
         <ThemeToggle />
       </div>
     </nav>

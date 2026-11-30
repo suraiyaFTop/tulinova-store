@@ -127,16 +127,16 @@ export default function LoginPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               <Link
-                href="/dashboard"
+                href="/shop"
                 className="bg-black dark:bg-white text-white dark:text-black px-4 py-2 rounded text-sm font-semibold hover:bg-gray-800 dark:hover:bg-gray-200"
               >
-                Go to Dashboard
+                Shop Art Supplies
               </Link>
               <Link
-                href="/react-tasks"
+                href="/orders"
                 className="border border-gray-300 dark:border-gray-700 px-4 py-2 rounded text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800"
               >
-                React Tasks
+                My Orders &amp; Requests
               </Link>
             </div>
             <button
@@ -154,7 +154,7 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto mt-6">
-      <h1 className="text-3xl font-bold mb-2">Student Login</h1>
+      <h1 className="text-3xl font-bold mb-2">TuliNova Login</h1>
       <p className="text-gray-600 dark:text-gray-400 mb-6">
         Sign in with the Email and Password you saved during registration.
       </p>

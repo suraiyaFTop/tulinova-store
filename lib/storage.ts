@@ -2,26 +2,64 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-export const PROJECTS_STORAGE_KEY = "campusconnect_projects";
-export const TASKS_STORAGE_KEY = "campusconnect_react_tasks";
+export const PRODUCTS_STORAGE_KEY = "tulinova_products";
+export const CART_STORAGE_KEY = "tulinova_cart";
+export const ORDERS_STORAGE_KEY = "tulinova_orders";
+export const ART_REQUESTS_STORAGE_KEY = "tulinova_art_requests";
+
+// Keep user/theme keys compatible with any already-registered localStorage accounts.
 export const USERS_STORAGE_KEY = "campusconnect_users";
 export const CURRENT_USER_STORAGE_KEY = "campusconnect_current_user";
 export const THEME_STORAGE_KEY = "campusconnect_theme";
 
 export type ThemeMode = "light" | "dark";
 
-export interface ProjectEntry {
+export type StockStatus = "In Stock" | "Low Stock" | "Out of Stock";
+
+export interface ArtProduct {
   id: number;
   name: string;
-  department: string;
-  project: string;
+  category: string;
+  price: number;
+  stock: number;
+  stockStatus: StockStatus;
+  description: string;
+  badge: string;
+  accentClass: string;
 }
 
-export interface ReactTask {
+export interface CartItem {
+  productId: number;
+  name: string;
+  category: string;
+  price: number;
+  quantity: number;
+}
+
+export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered";
+
+export interface StoreOrder {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  email: string;
+  address: string;
+  paymentMethod: string;
+  notes?: string;
+  items: CartItem[];
+  total: number;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export type RequestStatus = "Requested" | "In Progress" | "Ready" | "Completed";
+
+export interface CustomArtRequest {
   id: number;
   title: string;
-  department?: string;
-  completed: boolean;
+  category: string;
+  details: string;
+  status: RequestStatus;
   createdAt: string;
 }
 
@@ -37,7 +75,11 @@ export interface RegisteredUser {
 
 export type SessionUser = Omit<RegisteredUser, "password">;
 
-const STORAGE_EVENT = "campusconnect:storage";
+export function formatBDT(amount: number): string {
+  return `৳${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+const STORAGE_EVENT = "tulinova:storage";
 
 // Cache parsed values per key so useSyncExternalStore gets referentially stable snapshots.
 const snapshotCache = new Map<string, { raw: string | null; value: unknown }>();
@@ -102,7 +144,10 @@ export function useLocalStorageState<T>(
     [key]
   );
 
-  const getSnapshot = useCallback(() => readStorage<T>(key, fallback), [key, fallback]);
+  const getSnapshot = useCallback(
+    () => readStorage<T>(key, fallback),
+    [key, fallback]
+  );
   const getServerSnapshot = useCallback(() => fallback, [fallback]);
 
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

@@ -1,7 +1,25 @@
+import Link from "next/link";
+
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 border-t border-gray-800 text-gray-300 text-center p-4 mt-10">
-      <p>© 2026 CampusConnect - Project Management Website</p>
+    <footer className="bg-gray-900 border-t border-gray-800 text-gray-300 px-6 py-6 mt-10">
+      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+        <p>© 2026 TuliNova — Online Painting &amp; Art Supplies Store</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/shop" className="hover:text-white hover:underline">
+            Shop Catalog
+          </Link>
+          <Link href="/cart" className="hover:text-white hover:underline">
+            Cart
+          </Link>
+          <Link href="/orders" className="hover:text-white hover:underline">
+            Orders &amp; Requests
+          </Link>
+          <Link href="/about" className="hover:text-white hover:underline">
+            About
+          </Link>
+        </div>
+      </div>
     </footer>
   );
 }
