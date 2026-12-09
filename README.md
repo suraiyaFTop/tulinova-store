@@ -102,3 +102,7 @@ lib/
 | Mst Suraiya Khanam | `42240201618` |
 | Sumaiya | `42240201588` |
 updated Suraiya khanam
+
+## 🎨 Design & Color Palette
+- **Primary Accent:** Soft Pink (`#F472B6`) & Rose Pink (`#EC4899`)
+- **Style:** Clean, artistic storefront designed for painting & art supplies
