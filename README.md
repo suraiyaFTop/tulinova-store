@@ -106,3 +106,8 @@ updated Suraiya khanam
 ## 🎨 Design & Color Palette
 - **Primary Accent:** Soft Pink (`#F472B6`) & Rose Pink (`#EC4899`)
 - **Style:** Clean, artistic storefront designed for painting & art supplies
+
+## 🛠️ Tech Stack
+![Next.js](https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-ff69b4?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-ec4899?style=flat-square&logo=tailwind-css&logoColor=white)
