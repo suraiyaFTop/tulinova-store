@@ -111,3 +111,8 @@ updated Suraiya khanam
 ![Next.js](https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-ff69b4?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-ec4899?style=flat-square&logo=tailwind-css&logoColor=white)
+
+## 💻 Run Locally
+1. Clone the repository: `git clone https://github.com/suraiyaFTop/tulinova-store.git`
+2. Install dependencies: `npm install`
+3. Start the server: `npm run dev`
