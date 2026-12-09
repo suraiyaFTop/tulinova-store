@@ -116,3 +116,11 @@ updated Suraiya khanam
 1. Clone the repository: `git clone https://github.com/suraiyaFTop/tulinova-store.git`
 2. Install dependencies: `npm install`
 3. Start the server: `npm run dev`
+
+## 🌸 Upcoming Features
+- 💖 Wishlist & Favorite Art Supplies
+- 🎨 Pink / Pastel Theme Switcher
+- 💳 Online Payment Gateway Integration
+
+## 👩‍💻 Developed By
+- **Mst Suraiya Khanam** & **Sumaiya** (CSE 3292 — Software Development III)
