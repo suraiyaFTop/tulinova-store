@@ -3,6 +3,9 @@
 **Course:** CSE 3292 — Software Development III  
 **Live Demo:** [https://tulinova-store.vercel.app](https://tulinova-store.vercel.app)
 
+![TuliNova](https://img.shields.io/badge/TuliNova-Art_Store-ff69b4?style=for-the-badge)
+![Theme](https://img.shields.io/badge/Theme-Pink_Aesthetic-f472b6?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Live-ec4899?style=for-the-badge)
 ---
 
 ## Project Overview
