@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import ColorMixingLab from "./ColorMixingLab";
+import MixAndSaveTip from "./MixAndSaveTip";
+import MixSavingsAlertModal from "./MixSavingsAlertModal";
+import ProductQuickViewModal from "./ProductQuickViewModal";
+import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
+import {
+  MixSourceRecipe,
+  PaintColorName,
+  findExistingMixPairInCart,
+} from "@/lib/colorMixing";
 import {
   ArtProduct,
   CART_STORAGE_KEY,
   CartItem,
   PRODUCTS_STORAGE_KEY,
   StockStatus,
+  ensureProductsSeeded,
   formatBDT,
   useLocalStorageState,
 } from "@/lib/storage";
@@ -43,6 +54,18 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [priceRange, setPriceRange] = useState<PriceRange>("ALL");
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const [quickViewProduct, setQuickViewProduct] = useState<ArtProduct | null>(
+    null
+  );
+  const [mixSavingsPrompt, setMixSavingsPrompt] = useState<{
+    product: ArtProduct;
+    quantity: number;
+    recipe: MixSourceRecipe;
+  } | null>(null);
+
+  useEffect(() => {
+    ensureProductsSeeded(DEFAULT_ART_PRODUCTS);
+  }, []);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -78,30 +101,80 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     });
   }, [products, selectedCategory, priceRange, normalizedSearch]);
 
-  const handleAddToCart = (product: ArtProduct) => {
-    if (product.stockStatus === "Out of Stock" || product.stock <= 0) return;
+  const addProductsToCart = (
+    itemsToAdd: { product: ArtProduct; quantity?: number }[]
+  ) => {
+    const validItems = itemsToAdd.filter(
+      ({ product, quantity = 1 }) =>
+        quantity > 0 &&
+        product.stockStatus !== "Out of Stock" &&
+        product.stock > 0
+    );
+    if (validItems.length === 0) return;
 
     setCart((prev) => {
-      const existing = prev.find((item) => item.productId === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.productId === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+      const next = [...prev];
+      for (const { product, quantity = 1 } of validItems) {
+        const index = next.findIndex((item) => item.productId === product.id);
+        if (index >= 0) {
+          next[index] = {
+            ...next[index],
+            quantity: next[index].quantity + quantity,
+          };
+        } else {
+          next.push({
+            productId: product.id,
+            name: product.name,
+            category: product.category,
+            price: product.price,
+            quantity,
+          });
+        }
       }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          name: product.name,
-          category: product.category,
-          price: product.price,
-          quantity: 1,
-        },
-      ];
+      return next;
     });
+  };
+
+  const cartPaintColors = useMemo(() => {
+    const productById = new Map(products.map((p) => [p.id, p]));
+    const colors = new Set<PaintColorName>();
+    for (const item of cart) {
+      const matched = productById.get(item.productId);
+      if (matched?.paintColor) {
+        colors.add(matched.paintColor);
+      }
+    }
+    return colors;
+  }, [cart, products]);
+
+  const handleAddWithSavingsCheck = (
+    product: ArtProduct,
+    quantity = 1
+  ): boolean => {
+    if (product.stockStatus === "Out of Stock" || product.stock <= 0) {
+      return false;
+    }
+
+    const targetShade = product.mixResultName ?? product.paintColor;
+    if (targetShade) {
+      const recipe = findExistingMixPairInCart(targetShade, cartPaintColors);
+      if (recipe) {
+        setMixSavingsPrompt({ product, quantity, recipe });
+        return false;
+      }
+    }
+
+    addProductsToCart([{ product, quantity }]);
     setJustAddedId(product.id);
+    return true;
+  };
+
+  const handleAddToCart = (product: ArtProduct) => {
+    handleAddWithSavingsCheck(product, 1);
+  };
+
+  const handleAddBothToCart = (productA: ArtProduct, productB: ArtProduct) => {
+    addProductsToCart([{ product: productA }, { product: productB }]);
   };
 
   const cartQtyById = useMemo(() => {
@@ -189,6 +262,12 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
         </button>
       </div>
 
+      {/* Interactive Color Mixing Lab */}
+      <ColorMixingLab
+        products={products}
+        onAddBothToCart={handleAddBothToCart}
+      />
+
       {/* Product Grid */}
       {filteredProducts.length === 0 ? (
         <div className="rounded-lg border border-gray-300 dark:border-gray-700 p-8 text-center text-gray-500 dark:text-gray-400">
@@ -202,16 +281,24 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             const isOutOfStock =
               product.stockStatus === "Out of Stock" || product.stock <= 0;
 
+            const isPaintProduct =
+              Boolean(product.paintColor) ||
+              Boolean(product.mixResultName) ||
+              product.category.toLowerCase().includes("paint");
+
             return (
               <article
                 key={product.id}
                 className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm flex flex-col justify-between"
               >
                 <div>
-                  <div
-                    className={`h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between`}
+                  <button
+                    type="button"
+                    onClick={() => setQuickViewProduct(product)}
+                    aria-label={`Quick view ${product.name}`}
+                    className={`group w-full h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between text-left cursor-pointer transition-opacity hover:opacity-95`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="w-full flex items-center justify-between gap-2">
                       <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
                         {product.category}
                       </span>
@@ -219,15 +306,24 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                         {product.badge}
                       </span>
                     </div>
-                    <p className="text-xs text-white/85 font-mono">
-                      SKU #{product.id}
-                    </p>
-                  </div>
+                    <div className="w-full flex items-center justify-between text-xs text-white/85">
+                      <span className="font-mono">SKU #{product.id}</span>
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                        Quick View &rarr;
+                      </span>
+                    </div>
+                  </button>
 
                   <div className="p-5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-lg font-bold leading-snug">
-                        {product.name}
+                        <button
+                          type="button"
+                          onClick={() => setQuickViewProduct(product)}
+                          className="text-left hover:text-[#EC4899] dark:hover:text-[#F472B6] hover:underline cursor-pointer transition-colors"
+                        >
+                          {product.name}
+                        </button>
                       </h2>
                     </div>
                     <div>
@@ -245,35 +341,74 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
-                  <div>
-                    <p className="text-xl font-bold">
-                      {formatBDT(product.price)}
-                    </p>
-                    {inCartQty > 0 && (
-                      <p className="text-xs text-green-700 dark:text-green-400 font-medium">
-                        {inCartQty} in cart
+                <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xl font-bold">
+                        {formatBDT(product.price)}
                       </p>
-                    )}
+                      {inCartQty > 0 && (
+                        <p className="text-xs text-green-700 dark:text-green-400 font-medium">
+                          {inCartQty} in cart
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isOutOfStock}
+                      onClick={() => handleAddToCart(product)}
+                      className="rounded bg-black dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {isOutOfStock
+                        ? "Out of Stock"
+                        : isJustAdded
+                          ? "Added!"
+                          : "Add to Cart"}
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={isOutOfStock}
-                    onClick={() => handleAddToCart(product)}
-                    className="rounded bg-black dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isOutOfStock
-                      ? "Out of Stock"
-                      : isJustAdded
-                        ? "Added!"
-                        : "Add to Cart"}
-                  </button>
+                  {isPaintProduct && (
+                    <MixAndSaveTip
+                      paintColor={product.paintColor}
+                      mixResultName={product.mixResultName}
+                    />
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
+      )}
+
+      {quickViewProduct && (
+        <ProductQuickViewModal
+          key={quickViewProduct.id}
+          product={quickViewProduct}
+          inCartQty={cartQtyById.get(quickViewProduct.id) ?? 0}
+          getStockBadgeClass={getStockBadgeClass}
+          onAddToCart={handleAddWithSavingsCheck}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
+
+      {mixSavingsPrompt && (
+        <MixSavingsAlertModal
+          product={mixSavingsPrompt.product}
+          quantity={mixSavingsPrompt.quantity}
+          recipe={mixSavingsPrompt.recipe}
+          onSkipAndSave={() => setMixSavingsPrompt(null)}
+          onAddAnyway={() => {
+            addProductsToCart([
+              {
+                product: mixSavingsPrompt.product,
+                quantity: mixSavingsPrompt.quantity,
+              },
+            ]);
+            setJustAddedId(mixSavingsPrompt.product.id);
+            setMixSavingsPrompt(null);
+          }}
+        />
       )}
     </div>
   );

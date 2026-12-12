@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { PaintColorName, PaintShadeName } from "./colorMixing";
 
 export const PRODUCTS_STORAGE_KEY = "tulinova_products";
 export const CART_STORAGE_KEY = "tulinova_cart";
@@ -26,6 +27,8 @@ export interface ArtProduct {
   description: string;
   badge: string;
   accentClass: string;
+  paintColor?: PaintColorName;
+  mixResultName?: PaintShadeName;
 }
 
 export interface CartItem {
@@ -111,6 +114,47 @@ export function writeStorage<T>(key: string, value: T): void {
 export function hasStorageKey(key: string): boolean {
   if (typeof window === "undefined") return false;
   return window.localStorage.getItem(key) !== null;
+}
+
+export function ensureProductsSeeded(defaults: ArtProduct[]): void {
+  if (typeof window === "undefined") return;
+  if (!hasStorageKey(PRODUCTS_STORAGE_KEY)) {
+    writeStorage(PRODUCTS_STORAGE_KEY, defaults);
+    return;
+  }
+  const existing = readStorage<ArtProduct[]>(PRODUCTS_STORAGE_KEY, []);
+  if (!Array.isArray(existing)) return;
+
+  const defaultById = new Map(defaults.map((p) => [p.id, p]));
+  let changed = false;
+
+  const merged = existing.map((item) => {
+    const def = defaultById.get(item.id);
+    if (!def) return item;
+    const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
+    const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
+    if (needsPaintColor || needsMixResult) {
+      changed = true;
+      return {
+        ...item,
+        ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
+        ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
+      };
+    }
+    return item;
+  });
+
+  const existingIds = new Set(existing.map((item) => item.id));
+  for (const def of defaults) {
+    if (!existingIds.has(def.id)) {
+      merged.push(def);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    writeStorage(PRODUCTS_STORAGE_KEY, merged);
+  }
 }
 
 /**
