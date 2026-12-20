@@ -63,6 +63,8 @@ export interface CustomArtRequest {
   createdAt: string;
 }
 
+export type UserRole = "customer" | "inventory_manager" | "admin";
+
 export interface RegisteredUser {
   id: number;
   name: string;
@@ -70,10 +72,99 @@ export interface RegisteredUser {
   department: string;
   email: string;
   password: string;
+  role: UserRole;
   createdAt: string;
 }
 
 export type SessionUser = Omit<RegisteredUser, "password">;
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  customer: "Customer",
+  inventory_manager: "Inventory Manager",
+  admin: "Admin",
+};
+
+export function getRoleBadgeClass(role: UserRole): string {
+  switch (role) {
+    case "admin":
+      return "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800";
+    case "inventory_manager":
+      return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800";
+    case "customer":
+      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+  }
+}
+
+export function normalizeUserRole(role: unknown): UserRole {
+  if (role === "admin" || role === "inventory_manager" || role === "customer") {
+    return role;
+  }
+  return "customer";
+}
+
+export const DEFAULT_DEMO_USERS: RegisteredUser[] = [
+  {
+    id: 1,
+    name: "TuliNova Admin",
+    studentId: "ADMIN-001",
+    department: "Administration",
+    email: "admin@tulinova.com",
+    password: "admin123",
+    role: "admin",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: 2,
+    name: "Inventory Manager",
+    studentId: "MGR-001",
+    department: "Inventory & Operations",
+    email: "manager@tulinova.com",
+    password: "manager123",
+    role: "inventory_manager",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  },
+];
+
+/**
+ * Ensure default demo accounts exist in localStorage and normalize any legacy
+ * user records missing a `role` field to `"customer"`.
+ */
+export function ensureDemoUsersSeeded(): void {
+  if (typeof window === "undefined") return;
+  const rawExists = hasStorageKey(USERS_STORAGE_KEY);
+  const existing = readStorage<RegisteredUser[]>(USERS_STORAGE_KEY, []);
+
+  let changed = !rawExists || !Array.isArray(existing);
+  const normalized = Array.isArray(existing)
+    ? existing.map((user) => {
+        const role = normalizeUserRole(user.role);
+        if (user.role !== role) {
+          changed = true;
+          return { ...user, role };
+        }
+        return user;
+      })
+    : [];
+
+  const existingEmails = new Set(
+    normalized.map((u) => u.email.trim().toLowerCase())
+  );
+  const missingDefaults = DEFAULT_DEMO_USERS.filter(
+    (demo) => !existingEmails.has(demo.email.trim().toLowerCase())
+  );
+
+  if (missingDefaults.length > 0) {
+    writeStorage<RegisteredUser[]>(USERS_STORAGE_KEY, [
+      ...missingDefaults,
+      ...normalized,
+    ]);
+    return;
+  }
+
+  if (changed) {
+    writeStorage<RegisteredUser[]>(USERS_STORAGE_KEY, normalized);
+  }
+}
 
 export function formatBDT(amount: number): string {
   return `৳${Math.round(amount).toLocaleString("en-US")}`;
