@@ -207,9 +207,12 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                 key={product.id}
                 className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm flex flex-col justify-between"
               >
-                <div>
+                <Link
+                  href={`/shop/${product.id}`}
+                  className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black dark:focus-visible:ring-white"
+                >
                   <div
-                    className={`h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between`}
+                    className={`h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between transition-opacity group-hover:opacity-95`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
@@ -226,7 +229,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
                   <div className="p-5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-lg font-bold leading-snug">
+                      <h2 className="text-lg font-bold leading-snug group-hover:underline">
                         {product.name}
                       </h2>
                     </div>
@@ -243,7 +246,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                       {product.description}
                     </p>
                   </div>
-                </div>
+                </Link>
 
                 <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
                   <div>
