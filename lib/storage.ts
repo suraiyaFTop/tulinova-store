@@ -46,8 +46,15 @@ export interface StoreOrder {
   orderNumber: string;
   customerName: string;
   email: string;
+  phone?: string;
   address: string;
   paymentMethod: string;
+  senderMobile?: string;
+  transactionId?: string;
+  promoCode?: string;
+  subtotal?: number;
+  discount?: number;
+  shipping?: number;
   notes?: string;
   items: CartItem[];
   total: number;

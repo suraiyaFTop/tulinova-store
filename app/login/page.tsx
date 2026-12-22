@@ -30,21 +30,22 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !password) {
-      setError("Please enter both your email and password.");
+    const trimmedIdentifier = email.trim().toLowerCase();
+    if (!trimmedIdentifier || !password) {
+      setError("Please enter both your email or student ID and password.");
       return;
     }
 
     const matchedUser = users.find(
       (user) =>
-        user.email.trim().toLowerCase() === trimmedEmail &&
+        (user.email.trim().toLowerCase() === trimmedIdentifier ||
+          user.studentId.trim().toLowerCase() === trimmedIdentifier) &&
         user.password === password
     );
 
     if (!matchedUser) {
       setError(
-        "Invalid email or password. Make sure you have registered first."
+        "Invalid email, student ID, or password. Make sure you have registered first."
       );
       return;
     }
@@ -156,7 +157,8 @@ export default function LoginPage() {
     <div className="max-w-md mx-auto mt-6">
       <h1 className="text-3xl font-bold mb-2">TuliNova Login</h1>
       <p className="text-gray-600 dark:text-gray-400 mb-6">
-        Sign in with the Email and Password you saved during registration.
+        Sign in with the Email or Student ID and Password you saved during
+        registration.
       </p>
 
       {error && (
@@ -167,20 +169,20 @@ export default function LoginPage() {
 
       <form
         onSubmit={handleLogin}
-        className="bg-gray-100 dark:bg-neutral-900 p-6 rounded space-y-4 border border-gray-200 dark:border-gray-800"
+        className="bg-pink-50/40 dark:bg-neutral-900 p-6 rounded-xl space-y-4 border border-[#F472B6]/40 dark:border-[#EC4899]/35"
       >
         <div>
           <label htmlFor="login-email" className="block text-sm font-semibold mb-1">
-            Email
+            Email or Student ID
           </label>
           <input
             id="login-email"
-            type="email"
-            placeholder="Email Address"
+            type="text"
+            placeholder="Email Address or Student ID"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
           />
         </div>
 

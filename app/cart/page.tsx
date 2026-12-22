@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import OrderConfirmationModal from "@/components/OrderConfirmationModal";
 import {
   CART_STORAGE_KEY,
   CURRENT_USER_STORAGE_KEY,
@@ -15,6 +16,30 @@ import {
 
 const EMPTY_CART: CartItem[] = [];
 const EMPTY_ORDERS: StoreOrder[] = [];
+
+const PAYMENT_COD = "Cash on Delivery";
+const PAYMENT_MOBILE_WALLET = "Mobile Wallet (bKash / Nagad)";
+
+type PromoCode = "ART10" | "FREESHIP";
+
+function generateNextOrderNumber(existingOrders: StoreOrder[]): string {
+  let maxNumber = 1002;
+  for (const order of existingOrders) {
+    const match = /^TN-(\d+)$/.exec(order.orderNumber.trim());
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxNumber) {
+        maxNumber = parsed;
+      }
+    }
+  }
+  return `TN-${maxNumber + 1}`;
+}
+
+function createTimestamp(): { id: number; createdAt: string } {
+  const date = new Date();
+  return { id: date.getTime(), createdAt: date.toISOString() };
+}
 
 export default function CartPage() {
   const [cart, setCart] = useLocalStorageState<CartItem[]>(
@@ -34,21 +59,38 @@ export default function CartPage() {
     null
   );
   const [emailInput, setEmailInput] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
+  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_COD);
+  const [senderMobile, setSenderMobile] = useState("");
+  const [transactionId, setTransactionId] = useState("");
   const [notes, setNotes] = useState("");
+
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+  const [promoFeedback, setPromoFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
   const [error, setError] = useState("");
-  const [placedOrderNumber, setPlacedOrderNumber] = useState("");
+  const [lastPlacedOrder, setLastPlacedOrder] = useState<StoreOrder | null>(
+    null
+  );
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
   const customerName = customerNameInput ?? currentUser?.name ?? "";
   const email = emailInput ?? currentUser?.email ?? "";
+  const isMobileWallet = paymentMethod === PAYMENT_MOBILE_WALLET;
 
   const subtotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shipping = cart.length === 0 || subtotal >= 2000 ? 0 : 80;
-  const total = subtotal + shipping;
+  const discount = appliedPromo === "ART10" ? Math.round(subtotal * 0.1) : 0;
+  const baseShipping = cart.length === 0 || subtotal >= 2000 ? 0 : 80;
+  const shipping = appliedPromo === "FREESHIP" ? 0 : baseShipping;
+  const total = Math.max(0, subtotal - discount + shipping);
 
   const handleUpdateQuantity = (productId: number, delta: number) => {
     setCart((prev) =>
@@ -68,6 +110,59 @@ export default function CartPage() {
 
   const handleClearCart = () => {
     setCart([]);
+    setAppliedPromo(null);
+    setPromoInput("");
+    setPromoFeedback(null);
+  };
+
+  const handleApplyPromo = () => {
+    const code = promoInput.trim().toUpperCase();
+    if (!code) {
+      setPromoFeedback({
+        type: "error",
+        message: "Enter a promo code (try ART10 or FREESHIP).",
+      });
+      return;
+    }
+
+    if (code === "ART10") {
+      setAppliedPromo("ART10");
+      setPromoInput("ART10");
+      setPromoFeedback({
+        type: "success",
+        message: "ART10 applied! You saved 10% on your subtotal.",
+      });
+      return;
+    }
+
+    if (code === "FREESHIP") {
+      setAppliedPromo("FREESHIP");
+      setPromoInput("FREESHIP");
+      setPromoFeedback({
+        type: "success",
+        message: "FREESHIP applied! Shipping is now ৳0.",
+      });
+      return;
+    }
+
+    setPromoFeedback({
+      type: "error",
+      message: `Invalid promo code "${code}". Use ART10 or FREESHIP.`,
+    });
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput("");
+    setPromoFeedback(null);
+  };
+
+  const handlePaymentChange = (nextMethod: string) => {
+    setPaymentMethod(nextMethod);
+    if (nextMethod !== PAYMENT_MOBILE_WALLET) {
+      setSenderMobile("");
+      setTransactionId("");
+    }
   };
 
   const handlePlaceOrder = (e: React.FormEvent) => {
@@ -81,35 +176,65 @@ export default function CartPage() {
 
     const trimmedName = customerName.trim();
     const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
     const trimmedAddress = address.trim();
+    const trimmedSenderMobile = senderMobile.trim();
+    const trimmedTrxId = transactionId.trim();
 
-    if (!trimmedName || !trimmedEmail || !trimmedAddress) {
-      setError("Please fill in your name, email, and shipping address.");
+    if (!trimmedName || !trimmedEmail || !trimmedPhone || !trimmedAddress) {
+      setError(
+        "Please fill in your full name, email, phone number, and shipping address."
+      );
       return;
     }
 
-    const now = Date.now();
-    const orderNumber = `TN-${String(now).slice(-6)}`;
+    if (isMobileWallet && (!trimmedSenderMobile || !trimmedTrxId)) {
+      setError(
+        "Please provide both the Sender Mobile Number and Transaction ID (TrxID) for bKash / Nagad payment."
+      );
+      return;
+    }
+
+    const { id: now, createdAt } = createTimestamp();
+    const orderNumber = generateNextOrderNumber(orders);
 
     const newOrder: StoreOrder = {
       id: now,
       orderNumber,
       customerName: trimmedName,
       email: trimmedEmail,
+      phone: trimmedPhone,
       address: trimmedAddress,
       paymentMethod,
+      ...(isMobileWallet
+        ? {
+            senderMobile: trimmedSenderMobile,
+            transactionId: trimmedTrxId,
+          }
+        : {}),
+      ...(appliedPromo ? { promoCode: appliedPromo } : {}),
+      subtotal: Math.round(subtotal),
+      discount: Math.round(discount),
+      shipping: Math.round(shipping),
       notes: notes.trim() || undefined,
       items: cart,
       total: Math.round(total),
       status: "Pending",
-      createdAt: new Date().toISOString(),
+      createdAt,
     };
 
     setOrders([newOrder, ...orders]);
     setCart([]);
+    setPhone("");
     setAddress("");
+    setSenderMobile("");
+    setTransactionId("");
     setNotes("");
-    setPlacedOrderNumber(orderNumber);
+    setPromoInput("");
+    setAppliedPromo(null);
+    setPromoFeedback(null);
+    setLastPlacedOrder(newOrder);
+    setShowInvoiceModal(true);
   };
 
   return (
@@ -123,20 +248,36 @@ export default function CartPage() {
         </div>
         <Link
           href="/shop"
-          className="border border-gray-300 dark:border-gray-700 px-4 py-2 rounded text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800"
+          className="border border-gray-300 dark:border-gray-700 px-4 py-2 rounded text-sm font-semibold hover:bg-pink-50 dark:hover:bg-neutral-800 hover:border-[#F472B6]/60 transition-colors"
         >
           &larr; Continue Shopping
         </Link>
       </div>
 
-      {placedOrderNumber && (
-        <div className="rounded-lg border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/50 p-4 text-sm text-green-900 dark:text-green-200 flex flex-wrap items-center justify-between gap-3">
+      {lastPlacedOrder && (
+        <div className="rounded-xl border border-[#F472B6]/45 dark:border-[#EC4899]/40 bg-pink-50/80 dark:bg-pink-950/25 p-4 text-sm text-gray-900 dark:text-pink-100 flex flex-wrap items-center justify-between gap-3">
           <span>
-            Order <strong>{placedOrderNumber}</strong> placed successfully!
+            Order{" "}
+            <strong className="font-mono text-[#DB2777] dark:text-[#F472B6]">
+              {lastPlacedOrder.orderNumber}
+            </strong>{" "}
+            confirmed! Total: <strong>{formatBDT(lastPlacedOrder.total)}</strong>
           </span>
-          <Link href="/orders" className="font-semibold underline">
-            Track in My Orders &rarr;
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowInvoiceModal(true)}
+              className="rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer transition-opacity"
+            >
+              View / Print Invoice
+            </button>
+            <Link
+              href="/orders"
+              className="font-semibold text-[#DB2777] dark:text-[#F472B6] underline"
+            >
+              Track in My Orders &rarr;
+            </Link>
+          </div>
         </div>
       )}
 
@@ -154,13 +295,13 @@ export default function CartPage() {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               href="/shop"
-              className="rounded bg-black dark:bg-white px-5 py-2.5 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200"
+              className="rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
             >
               Browse Art Supplies
             </Link>
             <Link
               href="/orders"
-              className="rounded border border-gray-300 dark:border-gray-700 px-5 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800"
+              className="rounded-lg border border-gray-300 dark:border-gray-700 px-5 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
             >
               View My Orders ({orders.length})
             </Link>
@@ -186,10 +327,10 @@ export default function CartPage() {
             {cart.map((item) => (
               <div
                 key={item.productId}
-                className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#F472B6]/45 transition-colors"
               >
                 <div>
-                  <span className="inline-block rounded bg-gray-100 dark:bg-neutral-800 px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-300">
+                  <span className="inline-block rounded bg-pink-50 dark:bg-pink-950/50 border border-[#F472B6]/25 px-2 py-0.5 text-xs font-medium text-[#DB2777] dark:text-[#F472B6]">
                     {item.category}
                   </span>
                   <h3 className="mt-1 font-bold text-base">{item.name}</h3>
@@ -204,7 +345,7 @@ export default function CartPage() {
                       type="button"
                       onClick={() => handleUpdateQuantity(item.productId, -1)}
                       aria-label={`Decrease quantity of ${item.name}`}
-                      className="px-3 py-1 font-bold hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+                      className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
                     >
                       -
                     </button>
@@ -215,7 +356,7 @@ export default function CartPage() {
                       type="button"
                       onClick={() => handleUpdateQuantity(item.productId, 1)}
                       aria-label={`Increase quantity of ${item.name}`}
-                      className="px-3 py-1 font-bold hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+                      className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
                     >
                       +
                     </button>
@@ -238,44 +379,122 @@ export default function CartPage() {
           </section>
 
           {/* Summary & Checkout Form */}
-          <section className="lg:col-span-5 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-900 p-6 space-y-5">
+          <section className="lg:col-span-5 rounded-2xl border border-[#F472B6]/40 dark:border-[#EC4899]/35 bg-pink-50/40 dark:bg-neutral-900 p-6 space-y-5 shadow-sm">
             <h2 className="text-xl font-bold">Checkout Summary</h2>
 
-            <dl className="space-y-2 text-sm border-b border-gray-200 dark:border-gray-800 pb-4">
+            {/* Subtotal, Promo Code, Discount, Shipping & Total */}
+            <div className="space-y-3 border-b border-[#F472B6]/25 dark:border-gray-800 pb-4 text-sm">
               <div className="flex justify-between">
-                <dt className="text-gray-600 dark:text-gray-400">Subtotal</dt>
-                <dd className="font-semibold">{formatBDT(subtotal)}</dd>
+                <span className="text-gray-600 dark:text-gray-400">
+                  Subtotal
+                </span>
+                <span className="font-semibold">{formatBDT(subtotal)}</span>
               </div>
+
+              {discount > 0 && (
+                <div className="flex justify-between text-[#DB2777] dark:text-[#F472B6]">
+                  <span>Discount ({appliedPromo} — 10% off)</span>
+                  <span className="font-semibold">-{formatBDT(discount)}</span>
+                </div>
+              )}
+
               <div className="flex justify-between">
-                <dt className="text-gray-600 dark:text-gray-400">
-                  Studio Shipping (Free ৳2,000+)
-                </dt>
-                <dd className="font-semibold">
-                  {shipping === 0 ? "Free" : formatBDT(shipping)}
-                </dd>
+                <span className="text-gray-600 dark:text-gray-400">
+                  Studio Shipping
+                  {appliedPromo === "FREESHIP"
+                    ? " (FREESHIP)"
+                    : " (Free ৳2,000+)"}
+                </span>
+                <span className="font-semibold">
+                  {shipping === 0 ? "৳0 (Free)" : formatBDT(shipping)}
+                </span>
               </div>
-              <div className="flex justify-between text-base font-bold pt-2 border-t border-gray-200 dark:border-gray-800">
-                <dt>Total</dt>
-                <dd>{formatBDT(total)}</dd>
+
+              {/* Promo Code Input */}
+              <div className="rounded-xl border border-[#F472B6]/35 dark:border-[#EC4899]/30 bg-white dark:bg-neutral-950 p-3 space-y-2">
+                <label
+                  htmlFor="checkout-promo"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#DB2777] dark:text-[#F472B6]"
+                >
+                  Promo Code
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="checkout-promo"
+                    type="text"
+                    placeholder="ART10 or FREESHIP"
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleApplyPromo();
+                      }
+                    }}
+                    className="flex-1 min-w-0 border border-gray-300 dark:border-gray-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 text-sm text-gray-900 dark:text-gray-100 uppercase focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                  />
+                  {appliedPromo ? (
+                    <button
+                      type="button"
+                      onClick={handleRemovePromo}
+                      className="shrink-0 rounded-lg border border-gray-300 dark:border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleApplyPromo}
+                      className="shrink-0 rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-95 cursor-pointer transition-opacity"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+                {promoFeedback && (
+                  <p
+                    className={`text-xs font-medium ${
+                      promoFeedback.type === "success"
+                        ? "text-green-700 dark:text-green-400"
+                        : "text-red-600 dark:text-red-400"
+                    }`}
+                  >
+                    {promoFeedback.message}
+                  </p>
+                )}
               </div>
-            </dl>
+
+              <div className="flex justify-between text-base font-extrabold pt-2 border-t border-[#F472B6]/25 dark:border-gray-800">
+                <span>Total</span>
+                <span className="text-[#DB2777] dark:text-[#F472B6]">
+                  {formatBDT(total)}
+                </span>
+              </div>
+            </div>
 
             <form onSubmit={handlePlaceOrder} className="space-y-3">
+              {currentUser && (
+                <p className="text-xs rounded-lg border border-[#F472B6]/35 bg-pink-100/60 dark:bg-pink-950/30 px-3 py-1.5 text-[#BE185D] dark:text-[#F9A8D4]">
+                  Name and email auto-filled from your signed-in account (
+                  {currentUser.studentId}).
+                </p>
+              )}
+
               <div>
                 <label
                   htmlFor="checkout-name"
                   className="block text-sm font-semibold mb-1"
                 >
-                  Full Name
+                  Full Name <span className="text-[#EC4899]">*</span>
                 </label>
                 <input
                   id="checkout-name"
                   type="text"
-                  placeholder="Your Name"
+                  placeholder="Your Full Name"
                   value={customerName}
                   onChange={(e) => setCustomerNameInput(e.target.value)}
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                 />
               </div>
 
@@ -284,7 +503,7 @@ export default function CartPage() {
                   htmlFor="checkout-email"
                   className="block text-sm font-semibold mb-1"
                 >
-                  Email
+                  Email <span className="text-[#EC4899]">*</span>
                 </label>
                 <input
                   id="checkout-email"
@@ -293,7 +512,25 @@ export default function CartPage() {
                   value={email}
                   onChange={(e) => setEmailInput(e.target.value)}
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="checkout-phone"
+                  className="block text-sm font-semibold mb-1"
+                >
+                  Phone Number <span className="text-[#EC4899]">*</span>
+                </label>
+                <input
+                  id="checkout-phone"
+                  type="tel"
+                  placeholder="e.g. 017XX-XXXXXX"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                 />
               </div>
 
@@ -302,7 +539,7 @@ export default function CartPage() {
                   htmlFor="checkout-address"
                   className="block text-sm font-semibold mb-1"
                 >
-                  Shipping Address
+                  Shipping Address <span className="text-[#EC4899]">*</span>
                 </label>
                 <textarea
                   id="checkout-address"
@@ -311,7 +548,7 @@ export default function CartPage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                 />
               </div>
 
@@ -325,16 +562,57 @@ export default function CartPage() {
                 <select
                   id="checkout-payment"
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+                  onChange={(e) => handlePaymentChange(e.target.value)}
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                 >
-                  <option value="Cash on Delivery">Cash on Delivery</option>
-                  <option value="Mobile Wallet (bKash / Nagad)">
-                    Mobile Wallet (bKash / Nagad)
-                  </option>
-                  <option value="Card">Debit / Credit Card</option>
+                  <option value={PAYMENT_COD}>Cash on Delivery</option>
+                  <option value={PAYMENT_MOBILE_WALLET}>bKash / Nagad</option>
                 </select>
               </div>
+
+              {isMobileWallet && (
+                <div className="rounded-xl border border-[#F472B6]/50 dark:border-[#EC4899]/40 bg-pink-100/50 dark:bg-pink-950/25 p-3.5 space-y-3">
+                  <p className="text-xs font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                    Enter your bKash / Nagad payment details to confirm:
+                  </p>
+                  <div>
+                    <label
+                      htmlFor="checkout-sender-mobile"
+                      className="block text-xs font-semibold mb-1"
+                    >
+                      Sender Mobile Number{" "}
+                      <span className="text-[#EC4899]">*</span>
+                    </label>
+                    <input
+                      id="checkout-sender-mobile"
+                      type="tel"
+                      placeholder="e.g. 017XX-XXXXXX"
+                      value={senderMobile}
+                      onChange={(e) => setSenderMobile(e.target.value)}
+                      required={isMobileWallet}
+                      className="w-full border border-[#F472B6]/50 dark:border-[#EC4899]/40 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-trx-id"
+                      className="block text-xs font-semibold mb-1"
+                    >
+                      Transaction ID (TrxID){" "}
+                      <span className="text-[#EC4899]">*</span>
+                    </label>
+                    <input
+                      id="checkout-trx-id"
+                      type="text"
+                      placeholder="e.g. BL8K92MN4Q"
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      required={isMobileWallet}
+                      className="w-full border border-[#F472B6]/50 dark:border-[#EC4899]/40 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm font-mono text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label
@@ -349,19 +627,26 @@ export default function CartPage() {
                   placeholder="e.g. Call upon arrival"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded bg-black dark:bg-white py-2.5 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 cursor-pointer"
+                className="w-full rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95 cursor-pointer transition-opacity"
               >
                 Place Order ({formatBDT(total)})
               </button>
             </form>
           </section>
         </div>
+      )}
+
+      {showInvoiceModal && lastPlacedOrder && (
+        <OrderConfirmationModal
+          order={lastPlacedOrder}
+          onClose={() => setShowInvoiceModal(false)}
+        />
       )}
     </div>
   );

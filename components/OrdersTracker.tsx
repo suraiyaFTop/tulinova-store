@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import OrderConfirmationModal from "@/components/OrderConfirmationModal";
 import {
   ART_REQUESTS_STORAGE_KEY,
   CustomArtRequest,
@@ -81,6 +82,7 @@ export default function OrdersTracker() {
   const [editOrderNotes, setEditOrderNotes] = useState("");
   const [editOrderStatus, setEditOrderStatus] =
     useState<OrderStatus>("Pending");
+  const [invoiceOrder, setInvoiceOrder] = useState<StoreOrder | null>(null);
 
   // New custom art request state
   const [reqTitle, setReqTitle] = useState("");
@@ -246,9 +248,43 @@ export default function OrdersTracker() {
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        {order.customerName} ({order.email}) &bull;{" "}
-                        {order.paymentMethod}
+                        {order.customerName} ({order.email})
                       </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        {order.phone && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300">
+                            <span className="font-semibold">Phone:</span>{" "}
+                            <span className="font-mono">{order.phone}</span>
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 rounded-md border border-[#F472B6]/40 bg-pink-50 dark:bg-pink-950/30 px-2 py-0.5 text-[#BE185D] dark:text-[#F9A8D4] font-medium">
+                          {order.paymentMethod}
+                        </span>
+                        {order.senderMobile && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300">
+                            <span className="font-semibold">Sender:</span>{" "}
+                            <span className="font-mono">
+                              {order.senderMobile}
+                            </span>
+                          </span>
+                        )}
+                        {order.transactionId && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-[#F472B6]/45 bg-pink-100/70 dark:bg-pink-950/45 px-2 py-0.5 text-[#BE185D] dark:text-[#F9A8D4]">
+                            <span className="font-semibold">TrxID:</span>{" "}
+                            <span className="font-mono font-bold">
+                              {order.transactionId}
+                            </span>
+                          </span>
+                        )}
+                        {order.promoCode && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 text-green-700 dark:text-green-300 font-semibold">
+                            Promo: {order.promoCode}
+                            {order.discount && order.discount > 0
+                              ? ` (-${formatBDT(order.discount)})`
+                              : ""}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="text-right">
@@ -351,6 +387,13 @@ export default function OrdersTracker() {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceOrder(order)}
+                          className="rounded border border-[#F472B6]/60 px-3 py-1 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer"
+                        >
+                          Invoice
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditOrder(order)}
@@ -549,6 +592,13 @@ export default function OrdersTracker() {
           </div>
         )}
       </section>
+
+      {invoiceOrder && (
+        <OrderConfirmationModal
+          order={invoiceOrder}
+          onClose={() => setInvoiceOrder(null)}
+        />
+      )}
     </div>
   );
 }

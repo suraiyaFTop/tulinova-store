@@ -26,3 +26,75 @@ body {
   font-family: Arial, Helvetica, sans-serif;
   transition: background-color 150ms ease, color 150ms ease;
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  :root.dark,
+  [data-theme="dark"] {
+    background: #ffffff !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.printing-invoice > *:not(#printable-invoice-root) {
+    display: none !important;
+  }
+
+  #printable-invoice-root {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  #printable-invoice-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 1px solid #f9a8d4 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  #printable-invoice-card * {
+    color-scheme: light !important;
+  }
+
+  #printable-invoice-card .invoice-surface {
+    background: #fdf2f8 !important;
+    border-color: #fbcfe8 !important;
+    color: #111827 !important;
+  }
+
+  #printable-invoice-card .invoice-subtle {
+    background: #f9fafb !important;
+    border-color: #e5e7eb !important;
+    color: #111827 !important;
+  }
+
+  #printable-invoice-card .invoice-muted {
+    color: #4b5563 !important;
+  }
+
+  #printable-invoice-card .invoice-heading {
+    color: #111827 !important;
+  }
+
+  #printable-invoice-card .invoice-divider {
+    border-color: #e5e7eb !important;
+  }
+}

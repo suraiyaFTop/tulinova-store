@@ -254,8 +254,14 @@ export const DEFAULT_SAMPLE_ORDERS: StoreOrder[] = [
     orderNumber: "TN-1001",
     customerName: "Nusrat Jahan",
     email: "nusrat@example.com",
+    phone: "01711-234567",
     address: "House 14, Road 7, Dhanmondi, Dhaka",
     paymentMethod: "Mobile Wallet (bKash / Nagad)",
+    senderMobile: "01711-234567",
+    transactionId: "BL8K92MN4Q",
+    subtotal: 2550,
+    discount: 0,
+    shipping: 0,
     notes: "Please pack the canvas securely.",
     items: [
       {
@@ -282,8 +288,12 @@ export const DEFAULT_SAMPLE_ORDERS: StoreOrder[] = [
     orderNumber: "TN-1002",
     customerName: "Tanvir Ahmed",
     email: "tanvir@example.com",
+    phone: "01819-876543",
     address: "Hall 3, Room 412, University Campus, Dhaka",
     paymentMethod: "Cash on Delivery",
+    subtotal: 1320,
+    discount: 0,
+    shipping: 80,
     notes: "Call before delivery.",
     items: [
       {
