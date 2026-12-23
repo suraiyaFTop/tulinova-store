@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CartNavLink from "./CartNavLink";
+import DashboardNavLink from "./DashboardNavLink";
 import ThemeToggle from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -33,6 +34,7 @@ export default function Navbar() {
             {link.label}
           </Link>
         ))}
+        <DashboardNavLink />
         <CartNavLink />
         <ThemeToggle />
       </div>

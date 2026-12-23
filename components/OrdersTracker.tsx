@@ -5,12 +5,17 @@ import { useState } from "react";
 import OrderConfirmationModal from "@/components/OrderConfirmationModal";
 import {
   ART_REQUESTS_STORAGE_KEY,
+  CURRENT_USER_STORAGE_KEY,
   CustomArtRequest,
   ORDERS_STORAGE_KEY,
   OrderStatus,
+  ROLE_LABELS,
   RequestStatus,
+  SessionUser,
   StoreOrder,
   formatBDT,
+  getRoleBadgeClass,
+  normalizeUserRole,
   useLocalStorageState,
 } from "@/lib/storage";
 
@@ -75,6 +80,24 @@ export default function OrdersTracker() {
     ART_REQUESTS_STORAGE_KEY,
     EMPTY_REQUESTS
   );
+  const [currentUser] = useLocalStorageState<SessionUser | null>(
+    CURRENT_USER_STORAGE_KEY,
+    null
+  );
+
+  const userRole = currentUser ? normalizeUserRole(currentUser.role) : null;
+  const canManageOrders =
+    userRole === "admin" || userRole === "inventory_manager";
+  const canDeleteOrders = userRole === "admin";
+  const normalizedUserEmail = currentUser?.email.trim().toLowerCase() ?? "";
+
+  const visibleOrders = !currentUser
+    ? EMPTY_ORDERS
+    : canManageOrders
+      ? orders
+      : orders.filter(
+          (order) => order.email.trim().toLowerCase() === normalizedUserEmail
+        );
 
   // Order inline editing state
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
@@ -99,6 +122,7 @@ export default function OrdersTracker() {
     useState<RequestStatus>("Requested");
 
   const startEditOrder = (order: StoreOrder) => {
+    if (!canManageOrders) return;
     setEditingOrderId(order.id);
     setEditOrderAddress(order.address);
     setEditOrderNotes(order.notes ?? "");
@@ -106,6 +130,7 @@ export default function OrdersTracker() {
   };
 
   const saveEditOrder = (orderId: number) => {
+    if (!canManageOrders) return;
     const trimmedAddress = editOrderAddress.trim();
     if (!trimmedAddress) return;
     setOrders((prev) =>
@@ -124,6 +149,7 @@ export default function OrdersTracker() {
   };
 
   const deleteOrder = (orderId: number) => {
+    if (!canDeleteOrders) return;
     setOrders((prev) => prev.filter((order) => order.id !== orderId));
     if (editingOrderId === orderId) setEditingOrderId(null);
   };
@@ -187,12 +213,26 @@ export default function OrdersTracker() {
     <div className="max-w-5xl mx-auto mt-4 space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">
-            My Orders &amp; Custom Art Requests
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-bold">
+              {canManageOrders
+                ? "Orders Management & Custom Art Requests"
+                : "My Orders & Custom Art Requests"}
+            </h1>
+            {userRole && (
+              <span
+                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getRoleBadgeClass(
+                  userRole
+                )}`}
+              >
+                {ROLE_LABELS[userRole]}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Track store orders, manage delivery details, and request custom art
-            supplies or commissions.
+            {canManageOrders
+              ? "View all customer orders, update order statuses, and track custom art requests."
+              : "Track your store orders and request custom art supplies or commissions."}
           </p>
         </div>
         <Link
@@ -203,31 +243,62 @@ export default function OrdersTracker() {
         </Link>
       </div>
 
-      {/* Section 1: My Store Orders */}
+      {/* Section 1: Store Orders */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">My Orders ({orders.length})</h2>
+          <h2 className="text-2xl font-bold">
+            {canManageOrders
+              ? `All Orders (${visibleOrders.length})`
+              : `My Orders (${visibleOrders.length})`}
+          </h2>
           <Link href="/cart" className="text-sm font-semibold underline">
             Go to Cart &rarr;
           </Link>
         </div>
 
-        {orders.length === 0 ? (
+        {!currentUser ? (
+          <div className="rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-neutral-900 p-6 text-center space-y-3">
+            <p className="text-gray-700 dark:text-gray-300 font-medium">
+              Please log in to view your orders.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                href="/login"
+                className="rounded bg-black dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200"
+              >
+                Log In
+              </Link>
+              <Link
+                href="/register"
+                className="rounded border border-gray-300 dark:border-gray-700 px-4 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800"
+              >
+                Register
+              </Link>
+            </div>
+          </div>
+        ) : visibleOrders.length === 0 ? (
           <div className="rounded-lg border border-gray-300 dark:border-gray-700 p-6 text-center text-gray-500 dark:text-gray-400">
-            No orders placed yet. Add items from the{" "}
-            <Link href="/shop" className="underline font-semibold">
-              Shop Catalog
-            </Link>{" "}
-            and check out on{" "}
-            <Link href="/cart" className="underline font-semibold">
-              Cart
-            </Link>
-            .
+            {canManageOrders ? (
+              "No orders placed yet."
+            ) : (
+              <>
+                No orders found for <strong>{currentUser.email}</strong> yet.
+                Add items from the{" "}
+                <Link href="/shop" className="underline font-semibold">
+                  Shop Catalog
+                </Link>{" "}
+                and check out on{" "}
+                <Link href="/cart" className="underline font-semibold">
+                  Cart
+                </Link>
+                .
+              </>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
-            {orders.map((order) => {
-              const isEditing = editingOrderId === order.id;
+            {visibleOrders.map((order) => {
+              const isEditing = canManageOrders && editingOrderId === order.id;
               return (
                 <article
                   key={order.id}
@@ -394,20 +465,24 @@ export default function OrdersTracker() {
                         >
                           Invoice
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => startEditOrder(order)}
-                          className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteOrder(order.id)}
-                          className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 cursor-pointer"
-                        >
-                          Delete
-                        </button>
+                        {canManageOrders && (
+                          <button
+                            type="button"
+                            onClick={() => startEditOrder(order)}
+                            className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 cursor-pointer"
+                          >
+                            Edit Status
+                          </button>
+                        )}
+                        {canDeleteOrders && (
+                          <button
+                            type="button"
+                            onClick={() => deleteOrder(order.id)}
+                            className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}

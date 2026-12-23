@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  DEFAULT_DEMO_USERS,
   RegisteredUser,
   USERS_STORAGE_KEY,
+  ensureDemoUsersSeeded,
   useLocalStorageState,
 } from "@/lib/storage";
-
-const EMPTY_USERS: RegisteredUser[] = [];
 
 export default function RegisterPage() {
   const [users, setUsers] = useLocalStorageState<RegisteredUser[]>(
     USERS_STORAGE_KEY,
-    EMPTY_USERS
+    DEFAULT_DEMO_USERS
   );
+
+  useEffect(() => {
+    ensureDemoUsersSeeded();
+  }, []);
 
   const [name, setName] = useState("");
   const [studentId, setStudentId] = useState("");
@@ -62,6 +66,7 @@ export default function RegisterPage() {
       department: trimmedDepartment,
       email: trimmedEmail,
       password,
+      role: "customer",
       createdAt: new Date().toISOString(),
     };
 
@@ -71,7 +76,9 @@ export default function RegisterPage() {
     setDepartment("");
     setEmail("");
     setPassword("");
-    setSuccess(`Registration successful for ${trimmedName} (${trimmedId}).`);
+    setSuccess(
+      `Registration successful for ${trimmedName} (${trimmedId}) as Customer.`
+    );
   };
 
   return (

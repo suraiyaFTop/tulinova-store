@@ -1,26 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CURRENT_USER_STORAGE_KEY,
+  DEFAULT_DEMO_USERS,
+  ROLE_LABELS,
   RegisteredUser,
   SessionUser,
   USERS_STORAGE_KEY,
+  ensureDemoUsersSeeded,
+  getRoleBadgeClass,
+  normalizeUserRole,
   useLocalStorageState,
 } from "@/lib/storage";
-
-const EMPTY_USERS: RegisteredUser[] = [];
 
 export default function LoginPage() {
   const [users] = useLocalStorageState<RegisteredUser[]>(
     USERS_STORAGE_KEY,
-    EMPTY_USERS
+    DEFAULT_DEMO_USERS
   );
   const [currentUser, setCurrentUser] = useLocalStorageState<SessionUser | null>(
     CURRENT_USER_STORAGE_KEY,
     null
   );
+
+  useEffect(() => {
+    ensureDemoUsersSeeded();
+  }, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,6 +63,7 @@ export default function LoginPage() {
       studentId: matchedUser.studentId,
       department: matchedUser.department,
       email: matchedUser.email,
+      role: normalizeUserRole(matchedUser.role),
       createdAt: matchedUser.createdAt,
     };
 
@@ -70,6 +78,8 @@ export default function LoginPage() {
   };
 
   if (currentUser) {
+    const role = normalizeUserRole(currentUser.role);
+    const isStaff = role === "admin" || role === "inventory_manager";
     const initials = currentUser.name
       .split(/\s+/)
       .filter(Boolean)
@@ -79,7 +89,17 @@ export default function LoginPage() {
 
     return (
       <div className="max-w-xl mx-auto mt-6">
-        <h1 className="text-3xl font-bold mb-6">Student Profile</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <h1 className="text-3xl font-bold">Account Profile</h1>
+          <span
+            data-testid="profile-role-badge"
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getRoleBadgeClass(
+              role
+            )}`}
+          >
+            {ROLE_LABELS[role]}
+          </span>
+        </div>
 
         <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-6 shadow-sm space-y-6">
           <div className="flex items-center gap-4">
@@ -87,7 +107,16 @@ export default function LoginPage() {
               {initials || "S"}
             </div>
             <div>
-              <h2 className="text-2xl font-bold">{currentUser.name}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-2xl font-bold">{currentUser.name}</h2>
+                <span
+                  className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getRoleBadgeClass(
+                    role
+                  )}`}
+                >
+                  {ROLE_LABELS[role]}
+                </span>
+              </div>
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {currentUser.department} &bull; ID: {currentUser.studentId}
               </p>
@@ -103,7 +132,13 @@ export default function LoginPage() {
             </div>
             <div>
               <dt className="text-gray-500 dark:text-gray-400 font-medium">
-                Student ID
+                Account Role
+              </dt>
+              <dd className="mt-1 font-semibold">{ROLE_LABELS[role]}</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500 dark:text-gray-400 font-medium">
+                ID
               </dt>
               <dd className="mt-1 font-mono font-semibold">
                 {currentUser.studentId}
@@ -115,7 +150,7 @@ export default function LoginPage() {
               </dt>
               <dd className="mt-1 font-semibold">{currentUser.department}</dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-gray-500 dark:text-gray-400 font-medium">
                 Email Address
               </dt>
@@ -137,7 +172,7 @@ export default function LoginPage() {
                 href="/orders"
                 className="border border-gray-300 dark:border-gray-700 px-4 py-2 rounded text-sm font-semibold hover:bg-gray-100 dark:hover:bg-neutral-800"
               >
-                My Orders &amp; Requests
+                {isStaff ? "Manage Orders & Requests" : "My Orders & Requests"}
               </Link>
             </div>
             <button
@@ -200,7 +235,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
           />
         </div>
 
@@ -218,6 +253,34 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
+
+      <div className="mt-6 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-900/60 p-4 text-xs text-gray-700 dark:text-gray-300 space-y-2">
+        <p className="font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          Demo Accounts for Testing
+        </p>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${getRoleBadgeClass(
+                "admin"
+              )}`}
+            >
+              {ROLE_LABELS.admin}
+            </span>
+            <span className="font-mono">admin@tulinova.com / admin123</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${getRoleBadgeClass(
+                "inventory_manager"
+              )}`}
+            >
+              {ROLE_LABELS.inventory_manager}
+            </span>
+            <span className="font-mono">manager@tulinova.com / manager123</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

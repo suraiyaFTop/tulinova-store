@@ -292,41 +292,42 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                 className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm flex flex-col justify-between"
               >
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => setQuickViewProduct(product)}
-                    aria-label={`Quick view ${product.name}`}
-                    className={`group w-full h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between text-left cursor-pointer transition-opacity hover:opacity-95`}
+                  <Link
+                    href={`/shop/${product.id}`}
+                    className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black dark:focus-visible:ring-white"
                   >
-                    <div className="w-full flex items-center justify-between gap-2">
-                      <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
-                        {product.category}
-                      </span>
-                      <span className="rounded bg-white/20 px-2 py-0.5 text-xs font-medium">
-                        {product.badge}
-                      </span>
+                    <div
+                      className={`w-full h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between transition-opacity group-hover:opacity-95`}
+                    >
+                      <div className="w-full flex items-center justify-between gap-2">
+                        <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
+                          {product.category}
+                        </span>
+                        <span className="rounded bg-white/20 px-2 py-0.5 text-xs font-medium">
+                          {product.badge}
+                        </span>
+                      </div>
+                      <div className="w-full flex items-center justify-between text-xs text-white/85">
+                        <span className="font-mono">SKU #{product.id}</span>
+                        <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                          View Details &rarr;
+                        </span>
+                      </div>
                     </div>
-                    <div className="w-full flex items-center justify-between text-xs text-white/85">
-                      <span className="font-mono">SKU #{product.id}</span>
-                      <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                        Quick View &rarr;
-                      </span>
-                    </div>
-                  </button>
+                  </Link>
 
                   <div className="p-5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-lg font-bold leading-snug">
-                        <button
-                          type="button"
-                          onClick={() => setQuickViewProduct(product)}
-                          className="text-left hover:text-[#EC4899] dark:hover:text-[#F472B6] hover:underline cursor-pointer transition-colors"
+                        <Link
+                          href={`/shop/${product.id}`}
+                          className="text-left hover:text-[#EC4899] dark:hover:text-[#F472B6] hover:underline transition-colors"
                         >
                           {product.name}
-                        </button>
+                        </Link>
                       </h2>
                     </div>
-                    <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStockBadgeClass(
                           product.stockStatus
@@ -334,6 +335,14 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                       >
                         {product.stockStatus} ({product.stock})
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuickViewProduct(product)}
+                        aria-label={`Quick view ${product.name}`}
+                        className="text-xs font-semibold text-[#EC4899] dark:text-[#F472B6] hover:underline cursor-pointer"
+                      >
+                        Quick View
+                      </button>
                     </div>
                     <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                       {product.description}
