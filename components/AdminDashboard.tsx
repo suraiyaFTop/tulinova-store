@@ -23,8 +23,10 @@ import {
   StockStatus,
   StoreOrder,
   formatBDT,
+  getPaymentStatusBadgeClass,
   getRoleBadgeClass,
   hasStorageKey,
+  inferPaymentStatus,
   normalizeUserRole,
   useLocalStorageState,
 } from "@/lib/storage";
@@ -778,6 +780,7 @@ export default function AdminDashboard() {
                     <th className="px-4 py-3 font-semibold">Order</th>
                     <th className="px-4 py-3 font-semibold">Customer</th>
                     <th className="px-4 py-3 font-semibold">Items</th>
+                    <th className="px-4 py-3 font-semibold">Payment</th>
                     <th className="px-4 py-3 font-semibold">Total</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold">Update Status</th>
@@ -801,6 +804,7 @@ export default function AdminDashboard() {
                       (sum, item) => sum + item.quantity,
                       0
                     );
+                    const paymentStatus = inferPaymentStatus(order);
                     const isConfirmingDelete =
                       isAdmin && confirmDeleteOrderId === order.id;
 
@@ -839,6 +843,31 @@ export default function AdminDashboard() {
                               )
                               .join(", ")}
                           </p>
+                        </td>
+
+                        <td className="px-4 py-3 min-w-[11rem]">
+                          <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate max-w-[11rem]">
+                            {order.paymentMethod}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${getPaymentStatusBadgeClass(
+                                paymentStatus
+                              )}`}
+                            >
+                              {paymentStatus}
+                            </span>
+                          </div>
+                          {order.transactionId && (
+                            <p className="mt-0.5 text-[11px] font-mono text-[#DB2777] dark:text-[#F472B6]">
+                              TrxID: {order.transactionId}
+                            </p>
+                          )}
+                          {order.cardLast4 && (
+                            <p className="mt-0.5 text-[11px] font-mono text-gray-500 dark:text-gray-400">
+                              Card &bull;&bull;&bull;&bull; {order.cardLast4}
+                            </p>
+                          )}
                         </td>
 
                         <td className="px-4 py-3 font-bold whitespace-nowrap">

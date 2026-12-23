@@ -9,13 +9,16 @@ import {
   CustomArtRequest,
   ORDERS_STORAGE_KEY,
   OrderStatus,
+  PaymentStatus,
   ROLE_LABELS,
   RequestStatus,
   SessionUser,
   StoreOrder,
   formatBDT,
   getCartItemKey,
+  getPaymentStatusBadgeClass,
   getRoleBadgeClass,
+  inferPaymentStatus,
   normalizeUserRole,
   useLocalStorageState,
 } from "@/lib/storage";
@@ -28,6 +31,13 @@ const ORDER_STATUSES: OrderStatus[] = [
   "Processing",
   "Shipped",
   "Delivered",
+];
+
+const PAYMENT_STATUSES: PaymentStatus[] = [
+  "Unpaid (COD)",
+  "Pending Verification",
+  "Paid (Demo)",
+  "Paid",
 ];
 
 const REQUEST_STATUSES: RequestStatus[] = [
@@ -106,6 +116,8 @@ export default function OrdersTracker() {
   const [editOrderNotes, setEditOrderNotes] = useState("");
   const [editOrderStatus, setEditOrderStatus] =
     useState<OrderStatus>("Pending");
+  const [editOrderPaymentStatus, setEditOrderPaymentStatus] =
+    useState<PaymentStatus>("Unpaid (COD)");
   const [invoiceOrder, setInvoiceOrder] = useState<StoreOrder | null>(null);
 
   // New custom art request state
@@ -128,6 +140,7 @@ export default function OrdersTracker() {
     setEditOrderAddress(order.address);
     setEditOrderNotes(order.notes ?? "");
     setEditOrderStatus(order.status);
+    setEditOrderPaymentStatus(inferPaymentStatus(order));
   };
 
   const saveEditOrder = (orderId: number) => {
@@ -142,6 +155,7 @@ export default function OrdersTracker() {
               address: trimmedAddress,
               notes: editOrderNotes.trim() || undefined,
               status: editOrderStatus,
+              paymentStatus: editOrderPaymentStatus,
             }
           : order
       )
@@ -300,6 +314,7 @@ export default function OrdersTracker() {
           <div className="space-y-4">
             {visibleOrders.map((order) => {
               const isEditing = canManageOrders && editingOrderId === order.id;
+              const paymentStatus = inferPaymentStatus(order);
               return (
                 <article
                   key={order.id}
@@ -332,6 +347,18 @@ export default function OrdersTracker() {
                         <span className="inline-flex items-center gap-1 rounded-md border border-[#F472B6]/40 bg-pink-50 dark:bg-pink-950/30 px-2 py-0.5 text-[#BE185D] dark:text-[#F9A8D4] font-medium">
                           {order.paymentMethod}
                         </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${getPaymentStatusBadgeClass(
+                            paymentStatus
+                          )}`}
+                        >
+                          {paymentStatus}
+                        </span>
+                        {order.cardLast4 && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300 font-mono">
+                            &bull;&bull;&bull;&bull; {order.cardLast4}
+                          </span>
+                        )}
                         {order.senderMobile && (
                           <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300">
                             <span className="font-semibold">Sender:</span>{" "}
@@ -401,7 +428,7 @@ export default function OrdersTracker() {
 
                   {isEditing ? (
                     <div className="space-y-3 border-t border-gray-200 dark:border-gray-800 pt-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                           <label className="block text-xs font-semibold mb-1">
                             Order Status
@@ -414,6 +441,26 @@ export default function OrdersTracker() {
                             className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
                           >
                             {ORDER_STATUSES.map((status) => (
+                              <option key={status} value={status}>
+                                {status}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            Payment Status
+                          </label>
+                          <select
+                            value={editOrderPaymentStatus}
+                            onChange={(e) =>
+                              setEditOrderPaymentStatus(
+                                e.target.value as PaymentStatus
+                              )
+                            }
+                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                          >
+                            {PAYMENT_STATUSES.map((status) => (
                               <option key={status} value={status}>
                                 {status}
                               </option>

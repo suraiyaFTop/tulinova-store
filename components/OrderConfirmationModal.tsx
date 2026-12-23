@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { StoreOrder, formatBDT, getCartItemKey } from "@/lib/storage";
+import {
+  StoreOrder,
+  formatBDT,
+  getCartItemKey,
+  getPaymentStatusBadgeClass,
+  inferPaymentStatus,
+} from "@/lib/storage";
 
 function getStatusBadgeStyle(status: StoreOrder["status"]): string {
   switch (status) {
@@ -46,6 +52,7 @@ export default function OrderConfirmationModal({
   const isMobileWallet =
     order.paymentMethod.toLowerCase().includes("bkash") ||
     order.paymentMethod.toLowerCase().includes("nagad");
+  const paymentStatus = inferPaymentStatus(order);
 
   const handlePrint = () => {
     window.print();
@@ -186,6 +193,21 @@ export default function OrderConfirmationModal({
               <p className="font-bold text-gray-900 dark:text-white invoice-heading">
                 {order.paymentMethod}
               </p>
+              <span
+                className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getPaymentStatusBadgeClass(
+                  paymentStatus
+                )}`}
+              >
+                {paymentStatus}
+              </span>
+              {order.cardLast4 && (
+                <p className="text-gray-700 dark:text-gray-300 invoice-muted">
+                  Card:{" "}
+                  <span className="font-mono font-semibold">
+                    &bull;&bull;&bull;&bull; {order.cardLast4}
+                  </span>
+                </p>
+              )}
               {isMobileWallet && order.senderMobile && (
                 <p className="text-gray-700 dark:text-gray-300 invoice-muted">
                   Sender Mobile:{" "}

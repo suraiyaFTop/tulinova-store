@@ -69,6 +69,12 @@ export function getEffectiveUnitPrice(
 
 export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered";
 
+export type PaymentStatus =
+  | "Unpaid (COD)"
+  | "Pending Verification"
+  | "Paid (Demo)"
+  | "Paid";
+
 export interface StoreOrder {
   id: number;
   orderNumber: string;
@@ -77,8 +83,10 @@ export interface StoreOrder {
   phone?: string;
   address: string;
   paymentMethod: string;
+  paymentStatus?: PaymentStatus;
   senderMobile?: string;
   transactionId?: string;
+  cardLast4?: string;
   promoCode?: string;
   subtotal?: number;
   discount?: number;
@@ -88,6 +96,30 @@ export interface StoreOrder {
   total: number;
   status: OrderStatus;
   createdAt: string;
+}
+
+export function inferPaymentStatus(
+  order: Pick<StoreOrder, "paymentMethod" | "paymentStatus">
+): PaymentStatus {
+  if (order.paymentStatus) return order.paymentStatus;
+  const method = order.paymentMethod.toLowerCase();
+  if (method.includes("card")) return "Paid (Demo)";
+  if (method.includes("bkash") || method.includes("nagad")) {
+    return "Pending Verification";
+  }
+  return "Unpaid (COD)";
+}
+
+export function getPaymentStatusBadgeClass(status: PaymentStatus): string {
+  switch (status) {
+    case "Paid":
+    case "Paid (Demo)":
+      return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800";
+    case "Pending Verification":
+      return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800";
+    case "Unpaid (COD)":
+      return "bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300 border-slate-200 dark:border-neutral-700";
+  }
 }
 
 export type RequestStatus = "Requested" | "In Progress" | "Ready" | "Completed";

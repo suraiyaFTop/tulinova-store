@@ -8,6 +8,7 @@ import {
   CURRENT_USER_STORAGE_KEY,
   CartItem,
   ORDERS_STORAGE_KEY,
+  PaymentStatus,
   SessionUser,
   StoreOrder,
   formatBDT,
@@ -18,8 +19,43 @@ import {
 const EMPTY_CART: CartItem[] = [];
 const EMPTY_ORDERS: StoreOrder[] = [];
 
-const PAYMENT_COD = "Cash on Delivery";
-const PAYMENT_MOBILE_WALLET = "Mobile Wallet (bKash / Nagad)";
+const PAYMENT_COD = "Cash on Delivery (COD)";
+const PAYMENT_BKASH = "bKash (Send Money / Payment)";
+const PAYMENT_NAGAD = "Nagad";
+const PAYMENT_CARD = "Card Payment (Demo)";
+
+const DEMO_MERCHANT_NUMBER = "01700-000000";
+
+const PAYMENT_OPTIONS: {
+  value: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+}[] = [
+  {
+    value: PAYMENT_COD,
+    title: "Cash on Delivery (COD)",
+    subtitle: "Pay when your parcel arrives",
+  },
+  {
+    value: PAYMENT_BKASH,
+    title: "bKash (Send Money / Payment)",
+    subtitle: `Send to ${DEMO_MERCHANT_NUMBER}`,
+    badge: "Mobile Wallet",
+  },
+  {
+    value: PAYMENT_NAGAD,
+    title: "Nagad",
+    subtitle: `Send to ${DEMO_MERCHANT_NUMBER}`,
+    badge: "Mobile Wallet",
+  },
+  {
+    value: PAYMENT_CARD,
+    title: "Card Payment (Demo)",
+    subtitle: "Instant simulated checkout",
+    badge: "Demo",
+  },
+];
 
 type PromoCode = "ART10" | "FREESHIP";
 
@@ -65,6 +101,9 @@ export default function CartPage() {
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_COD);
   const [senderMobile, setSenderMobile] = useState("");
   const [transactionId, setTransactionId] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
   const [notes, setNotes] = useState("");
 
   const [promoInput, setPromoInput] = useState("");
@@ -82,7 +121,10 @@ export default function CartPage() {
 
   const customerName = customerNameInput ?? currentUser?.name ?? "";
   const email = emailInput ?? currentUser?.email ?? "";
-  const isMobileWallet = paymentMethod === PAYMENT_MOBILE_WALLET;
+  const isBkash = paymentMethod === PAYMENT_BKASH;
+  const isNagad = paymentMethod === PAYMENT_NAGAD;
+  const isMobileWallet = isBkash || isNagad;
+  const isCardPayment = paymentMethod === PAYMENT_CARD;
 
   const subtotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -160,9 +202,14 @@ export default function CartPage() {
 
   const handlePaymentChange = (nextMethod: string) => {
     setPaymentMethod(nextMethod);
-    if (nextMethod !== PAYMENT_MOBILE_WALLET) {
+    if (nextMethod !== PAYMENT_BKASH && nextMethod !== PAYMENT_NAGAD) {
       setSenderMobile("");
       setTransactionId("");
+    }
+    if (nextMethod !== PAYMENT_CARD) {
+      setCardNumber("");
+      setCardExpiry("");
+      setCardCvv("");
     }
   };
 
@@ -181,6 +228,9 @@ export default function CartPage() {
     const trimmedAddress = address.trim();
     const trimmedSenderMobile = senderMobile.trim();
     const trimmedTrxId = transactionId.trim();
+    const cardDigits = cardNumber.replace(/\D/g, "");
+    const trimmedExpiry = cardExpiry.trim();
+    const cvvDigits = cardCvv.replace(/\D/g, "");
 
     if (!trimmedName || !trimmedEmail || !trimmedPhone || !trimmedAddress) {
       setError(
@@ -190,11 +240,27 @@ export default function CartPage() {
     }
 
     if (isMobileWallet && (!trimmedSenderMobile || !trimmedTrxId)) {
+      const walletLabel = isBkash ? "bKash" : "Nagad";
       setError(
-        "Please provide both the Sender Mobile Number and Transaction ID (TrxID) for bKash / Nagad payment."
+        `Please provide both the Sender Phone Number and Transaction ID (TrxID) for ${walletLabel} payment.`
       );
       return;
     }
+
+    if (isCardPayment) {
+      if (cardDigits.length < 12 || !trimmedExpiry || cvvDigits.length < 3) {
+        setError(
+          "Please enter valid demo card details (Card Number, Expiry MM/YY, and 3-4 digit CVV)."
+        );
+        return;
+      }
+    }
+
+    const paymentStatus: PaymentStatus = isMobileWallet
+      ? "Pending Verification"
+      : isCardPayment
+        ? "Paid (Demo)"
+        : "Unpaid (COD)";
 
     const { id: now, createdAt } = createTimestamp();
     const orderNumber = generateNextOrderNumber(orders);
@@ -207,10 +273,16 @@ export default function CartPage() {
       phone: trimmedPhone,
       address: trimmedAddress,
       paymentMethod,
+      paymentStatus,
       ...(isMobileWallet
         ? {
             senderMobile: trimmedSenderMobile,
             transactionId: trimmedTrxId,
+          }
+        : {}),
+      ...(isCardPayment
+        ? {
+            cardLast4: cardDigits.slice(-4),
           }
         : {}),
       ...(appliedPromo ? { promoCode: appliedPromo } : {}),
@@ -230,6 +302,9 @@ export default function CartPage() {
     setAddress("");
     setSenderMobile("");
     setTransactionId("");
+    setCardNumber("");
+    setCardExpiry("");
+    setCardCvv("");
     setNotes("");
     setPromoInput("");
     setAppliedPromo(null);
@@ -573,35 +648,77 @@ export default function CartPage() {
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="checkout-payment"
-                  className="block text-sm font-semibold mb-1"
-                >
+              <div className="space-y-2">
+                <span className="block text-sm font-semibold">
                   Payment Method
-                </label>
-                <select
-                  id="checkout-payment"
-                  value={paymentMethod}
-                  onChange={(e) => handlePaymentChange(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Payment method"
+                  className="grid grid-cols-1 gap-2"
                 >
-                  <option value={PAYMENT_COD}>Cash on Delivery</option>
-                  <option value={PAYMENT_MOBILE_WALLET}>bKash / Nagad</option>
-                </select>
+                  {PAYMENT_OPTIONS.map((option) => {
+                    const isSelected = paymentMethod === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex items-start justify-between gap-3 rounded-xl border p-3 cursor-pointer transition-all ${
+                          isSelected
+                            ? "border-[#EC4899] bg-pink-50 dark:bg-pink-950/35 ring-2 ring-[#F472B6]/40"
+                            : "border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-950 hover:border-[#F472B6]/70"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="radio"
+                            name="payment-method"
+                            value={option.value}
+                            checked={isSelected}
+                            onChange={() => handlePaymentChange(option.value)}
+                            className="mt-1 accent-[#EC4899]"
+                          />
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-white leading-tight">
+                              {option.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                              {option.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                        {option.badge && (
+                          <span className="shrink-0 rounded-full bg-white/90 dark:bg-neutral-800 border border-[#F472B6]/40 px-2 py-0.5 text-[10px] font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                            {option.badge}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
 
               {isMobileWallet && (
                 <div className="rounded-xl border border-[#F472B6]/50 dark:border-[#EC4899]/40 bg-pink-100/50 dark:bg-pink-950/25 p-3.5 space-y-3">
-                  <p className="text-xs font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
-                    Enter your bKash / Nagad payment details to confirm:
-                  </p>
+                  <div className="rounded-lg bg-white/90 dark:bg-neutral-950 border border-[#F472B6]/35 p-3 text-xs space-y-1">
+                    <p className="font-bold text-[#BE185D] dark:text-[#F9A8D4]">
+                      {isBkash ? "bKash" : "Nagad"} Payment Instructions (Demo)
+                    </p>
+                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                      Send <strong>{formatBDT(total)}</strong> via{" "}
+                      <strong>{isBkash ? "bKash" : "Nagad"}</strong>{" "}
+                      Send Money / Payment to our demo merchant number{" "}
+                      <span className="font-mono font-bold text-gray-900 dark:text-white">
+                        {DEMO_MERCHANT_NUMBER}
+                      </span>
+                      , then enter your details below for verification.
+                    </p>
+                  </div>
                   <div>
                     <label
                       htmlFor="checkout-sender-mobile"
                       className="block text-xs font-semibold mb-1"
                     >
-                      Sender Mobile Number{" "}
+                      Sender Phone Number{" "}
                       <span className="text-[#EC4899]">*</span>
                     </label>
                     <input
@@ -631,6 +748,74 @@ export default function CartPage() {
                       required={isMobileWallet}
                       className="w-full border border-[#F472B6]/50 dark:border-[#EC4899]/40 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm font-mono text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
                     />
+                  </div>
+                </div>
+              )}
+
+              {isCardPayment && (
+                <div className="rounded-xl border border-emerald-300/70 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/20 p-3.5 space-y-3">
+                  <div className="rounded-lg bg-white/90 dark:bg-neutral-950 border border-emerald-200 dark:border-emerald-800 p-2.5 text-xs text-emerald-900 dark:text-emerald-200">
+                    <strong>Demo Checkout Only:</strong> Do not enter a real
+                    bank card. Only the last 4 digits are stored with your
+                    simulated order (marked as <em>Paid (Demo)</em>).
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-card-number"
+                      className="block text-xs font-semibold mb-1"
+                    >
+                      Card Number <span className="text-[#EC4899]">*</span>
+                    </label>
+                    <input
+                      id="checkout-card-number"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="4242 4242 4242 4242"
+                      maxLength={19}
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(e.target.value)}
+                      required={isCardPayment}
+                      className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm font-mono text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="checkout-card-expiry"
+                        className="block text-xs font-semibold mb-1"
+                      >
+                        Expiry (MM/YY) <span className="text-[#EC4899]">*</span>
+                      </label>
+                      <input
+                        id="checkout-card-expiry"
+                        type="text"
+                        placeholder="12/28"
+                        maxLength={5}
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(e.target.value)}
+                        required={isCardPayment}
+                        className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm font-mono text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="checkout-card-cvv"
+                        className="block text-xs font-semibold mb-1"
+                      >
+                        CVV <span className="text-[#EC4899]">*</span>
+                      </label>
+                      <input
+                        id="checkout-card-cvv"
+                        type="password"
+                        inputMode="numeric"
+                        placeholder="123"
+                        maxLength={4}
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(e.target.value)}
+                        required={isCardPayment}
+                        className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm font-mono text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
