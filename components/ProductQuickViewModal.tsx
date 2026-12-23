@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import MixAndSaveTip from "./MixAndSaveTip";
+import ProductImage from "./ProductImage";
 import { getProductRatingSummary } from "@/lib/productReviews";
 import { ArtProduct, StockStatus, formatBDT } from "@/lib/storage";
 
@@ -91,16 +92,21 @@ export default function ProductQuickViewModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#F472B6]/45 dark:border-[#EC4899]/40 bg-white dark:bg-neutral-900 shadow-2xl"
       >
-        {/* Visual Banner / Image Header */}
-        <div
-          className={`${product.accentClass} text-white p-6 flex flex-col justify-between min-h-32 relative`}
+        {/* Visual Banner / Product Image Header */}
+        <ProductImage
+          src={product.image}
+          alt={product.name}
+          category={product.category}
+          accentClass={product.accentClass}
+          className="w-full aspect-[16/10]"
+          loading="eager"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="absolute inset-x-0 top-0 p-4 flex items-start justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-black/35 px-2.5 py-1 text-xs font-semibold">
+              <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-1 text-xs font-semibold text-white">
                 {product.category}
               </span>
-              <span className="rounded bg-white/20 px-2.5 py-1 text-xs font-medium">
+              <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-xs">
                 {product.badge}
               </span>
             </div>
@@ -109,17 +115,17 @@ export default function ProductQuickViewModal({
               type="button"
               onClick={onClose}
               aria-label="Close quick view"
-              className="rounded-full bg-black/35 hover:bg-black/55 text-white h-8 w-8 inline-flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
+              className="rounded-full bg-black/55 hover:bg-black/75 text-white h-8 w-8 inline-flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
             >
               &times;
             </button>
           </div>
 
-          <div className="mt-4 flex items-center justify-between text-xs text-white/90 font-mono">
+          <div className="absolute inset-x-0 bottom-0 p-4 flex items-center justify-between text-xs text-white font-mono bg-gradient-to-t from-black/55 to-transparent">
             <span>SKU #{product.id}</span>
             <span>TuliNova Studio Selection</span>
           </div>
-        </div>
+        </ProductImage>
 
         {/* Body */}
         <div className="p-6 space-y-5">

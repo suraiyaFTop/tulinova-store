@@ -1,36 +1,64 @@
 import type { ArtProduct, StoreOrder } from "./storage";
 
 export const FEATURED_COLLECTIONS: {
+  title: string;
   category: string;
+  href: string;
   tagline: string;
   itemCountLabel: string;
+  image: string;
+  imagePosition?: string;
   swatchClass: string;
 }[] = [
   {
+    title: "Paints",
     category: "Acrylic Paints",
+    href: `/shop?category=${encodeURIComponent("Acrylic Paints")}`,
     tagline: "Vibrant studio acrylic sets & rich heavy-body pigments.",
     itemCountLabel: "Studio Paints",
-    swatchClass: "from-rose-500 via-amber-500 to-yellow-400",
+    image: "/images/acrylic-paint-set-24.jpg",
+    swatchClass: "from-rose-400 via-amber-300 to-orange-300",
   },
   {
-    category: "Canvas & Sketchbooks",
-    tagline: "Triple-primed cotton canvases & heavyweight cold-press pads.",
-    itemCountLabel: "Canvases & Pads",
-    swatchClass: "from-stone-400 via-amber-200 to-stone-300",
-  },
-  {
+    title: "Brushes",
     category: "Brushes",
+    href: `/shop?category=${encodeURIComponent("Brushes")}`,
     tagline: "Watercolor detail brush kits, flats & palette knives.",
     itemCountLabel: "Brushes & Tools",
-    swatchClass: "from-sky-500 via-indigo-500 to-violet-500",
+    image: "/images/hero-studio.jpg",
+    imagePosition: "object-[60%_35%]",
+    swatchClass: "from-sky-400 via-indigo-300 to-violet-300",
   },
   {
+    title: "Canvases",
+    category: "Canvas & Sketchbooks",
+    href: `/shop?category=${encodeURIComponent("Canvas & Sketchbooks")}`,
+    tagline: "Triple-primed stretched cotton canvases ready to paint.",
+    itemCountLabel: "Stretched Canvases",
+    image: "/images/stretched-cotton-canvas.jpg",
+    swatchClass: "from-stone-300 via-amber-100 to-stone-200",
+  },
+  {
+    title: "Sketchbooks",
+    category: "Canvas & Sketchbooks",
+    href: `/shop?category=${encodeURIComponent("Canvas & Sketchbooks")}`,
+    tagline: "Heavyweight 300gsm cold-press pads for ink & watercolor.",
+    itemCountLabel: "Paper & Pads",
+    image: "/images/sketchbook-pad-a4.jpg",
+    swatchClass: "from-amber-200 via-rose-100 to-stone-200",
+  },
+  {
+    title: "Art Kits",
     category: "Easels",
-    tagline: "Wooden tabletop box easels & sturdy studio A-frames.",
-    itemCountLabel: "Studio Easels",
-    swatchClass: "from-emerald-500 via-teal-500 to-cyan-500",
+    href: "/shop",
+    tagline: "Complete tabletop box easels, starter kits & studio sets.",
+    itemCountLabel: "Sets & Easels",
+    image: "/images/wooden-table-easel.jpg",
+    swatchClass: "from-emerald-300 via-teal-200 to-cyan-200",
   },
 ];
+
+export const FEATURED_PRODUCT_IDS: number[] = [101, 102, 104, 106, 108, 109];
 
 export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
   {
@@ -44,6 +72,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Rich, lightfast heavy-body acrylic tubes with smooth blendability and vibrant satin finish.",
     badge: "Bestseller",
     accentClass: "bg-rose-600",
+    image: "/images/acrylic-paint-set-24.jpg",
   },
   {
     id: 102,
@@ -56,6 +85,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "100% cotton canvas stretched over kiln-dried pine bars and triple-primed with acid-free gesso.",
     badge: "Popular",
     accentClass: "bg-stone-600",
+    image: "/images/stretched-cotton-canvas.jpg",
   },
   {
     id: 103,
@@ -80,6 +110,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Foldable oiled-beechwood tabletop sketchbox easel with adjustable tilt and storage drawer.",
     badge: "Studio Pick",
     accentClass: "bg-emerald-600",
+    image: "/images/wooden-table-easel.jpg",
   },
   {
     id: 105,
@@ -104,6 +135,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "60 heavyweight acid-free cold-press sheets suited for watercolor, ink, acrylics, and graphite.",
     badge: "Under ৳500",
     accentClass: "bg-amber-700",
+    image: "/images/sketchbook-pad-a4.jpg",
   },
   {
     id: 107,
@@ -128,6 +160,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       'Sturdy full-height hardwood studio easel supporting canvases up to 48" tall.',
     badge: "Pro Studio",
     accentClass: "bg-teal-600",
+    image: "/images/studio-a-frame-easel.jpg",
   },
   {
     id: 109,
@@ -140,6 +173,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "High-pigment crimson red heavy-body acrylic tube—essential primary base for warm oranges, purples, corals, pinks, and maroons.",
     badge: "Primary",
     accentClass: "bg-red-600",
+    image: "/images/acrylic-crimson-red.jpg",
     paintColor: "Red",
   },
   {
@@ -153,6 +187,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Luminous cadmium yellow studio acrylic—mixes cleanly into vibrant oranges, fresh greens, lime tones, and olive earth shades.",
     badge: "Primary",
     accentClass: "bg-yellow-600",
+    image: "/images/acrylic-cadmium-yellow.jpg",
     paintColor: "Yellow",
   },
   {
@@ -166,6 +201,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Deep cobalt blue studio acrylic—blend with yellow, green, red, or white for rich greens, teals, purples, and sky blues.",
     badge: "Primary",
     accentClass: "bg-blue-600",
+    image: "/images/acrylic-cobalt-blue.jpg",
     paintColor: "Blue",
   },
   {
@@ -179,6 +215,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Rich viridian green acrylic pigment—ideal for mixing natural browns, teals, lime greens, and pastel mint tints.",
     badge: "Studio Hue",
     accentClass: "bg-green-600",
+    image: "/images/acrylic-viridian-green.jpg",
     paintColor: "Green",
   },
   {
@@ -192,6 +229,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Vivid tangerine orange acrylic—combine with red for warm coral or blue for rich dark brown earth tones.",
     badge: "Studio Hue",
     accentClass: "bg-orange-500",
+    image: "/images/acrylic-tangerine-orange.jpg",
     paintColor: "Orange",
   },
   {
@@ -205,6 +243,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Saturated royal purple studio acrylic—mix with red for vivid magenta or yellow for muted olive brown.",
     badge: "Studio Hue",
     accentClass: "bg-purple-600",
+    image: "/images/acrylic-royal-purple.jpg",
     paintColor: "Purple",
   },
   {
@@ -244,6 +283,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Warm earthy brown acrylic pigment—ideal for landscapes, shadows, and wood textures (or mix Red + Green at home).",
     badge: "Earth Tone",
     accentClass: "bg-amber-900",
+    image: "/images/acrylic-burnt-umber.jpg",
     mixResultName: "Brown",
   },
 ];

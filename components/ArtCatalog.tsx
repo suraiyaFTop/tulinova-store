@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import ColorMixingLab from "./ColorMixingLab";
 import MixAndSaveTip from "./MixAndSaveTip";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
+import ProductImage from "./ProductImage";
 import ProductQuickViewModal from "./ProductQuickViewModal";
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
 import {
@@ -263,10 +264,12 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       </div>
 
       {/* Interactive Color Mixing Lab */}
-      <ColorMixingLab
-        products={products}
-        onAddBothToCart={handleAddBothToCart}
-      />
+      <div id="color-mixing-lab">
+        <ColorMixingLab
+          products={products}
+          onAddBothToCart={handleAddBothToCart}
+        />
+      </div>
 
       {/* Product Grid */}
       {filteredProducts.length === 0 ? (
@@ -296,24 +299,31 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                     href={`/shop/${product.id}`}
                     className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black dark:focus-visible:ring-white"
                   >
-                    <div
-                      className={`w-full h-24 ${product.accentClass} text-white p-4 flex flex-col justify-between transition-opacity group-hover:opacity-95`}
+                    <ProductImage
+                      src={product.image}
+                      alt={product.name}
+                      category={product.category}
+                      accentClass={product.accentClass}
+                      className="w-full aspect-[4/3]"
+                      imgClassName="transition-transform duration-300 group-hover:scale-105"
                     >
-                      <div className="w-full flex items-center justify-between gap-2">
-                        <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
+                        <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
                           {product.category}
                         </span>
-                        <span className="rounded bg-white/20 px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
                           {product.badge}
                         </span>
                       </div>
-                      <div className="w-full flex items-center justify-between text-xs text-white/85">
-                        <span className="font-mono">SKU #{product.id}</span>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 flex items-center justify-between text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
+                        <span className="font-mono drop-shadow-xs">
+                          SKU #{product.id}
+                        </span>
                         <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
                           View Details &rarr;
                         </span>
                       </div>
-                    </div>
+                    </ProductImage>
                   </Link>
 
                   <div className="p-5 space-y-2">

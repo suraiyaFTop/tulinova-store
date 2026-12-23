@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
+import ProductImage from "./ProductImage";
 import {
   ArtProduct,
   CART_STORAGE_KEY,
@@ -41,143 +42,6 @@ function getStockBadgeClass(status: StockStatus): string {
     case "Out of Stock":
       return "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border-red-200 dark:border-red-800";
   }
-}
-
-function CategoryArtwork({ category }: { category: string }) {
-  const lower = category.toLowerCase();
-
-  if (lower.includes("paint") || lower.includes("acrylic")) {
-    return (
-      <svg
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="w-24 h-24 text-white/90 drop-shadow-sm"
-      >
-        <path
-          d="M32 8C18.745 8 8 18.745 8 32s10.745 24 24 24c3.866 0 6-2.462 6-5.5 0-1.564-.583-2.99-1.535-4.072-.892-1.013-.188-2.678 1.16-2.678H43c7.18 0 13-5.82 13-13C56 18.18 45.255 8 32 8Z"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="21" cy="28" r="3" fill="currentColor" />
-        <circle cx="28" cy="19" r="3" fill="currentColor" />
-        <circle cx="40" cy="20" r="3" fill="currentColor" />
-        <circle cx="45" cy="30" r="3" fill="currentColor" />
-      </svg>
-    );
-  }
-
-  if (lower.includes("canvas") || lower.includes("sketch")) {
-    return (
-      <svg
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="w-24 h-24 text-white/90 drop-shadow-sm"
-      >
-        <rect
-          x="10"
-          y="12"
-          width="44"
-          height="40"
-          rx="4"
-          stroke="currentColor"
-          strokeWidth="3"
-        />
-        <path
-          d="M16 42l10-12 8 9 7-8 7 11"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="23" cy="23" r="3" fill="currentColor" />
-      </svg>
-    );
-  }
-
-  if (lower.includes("brush") || lower.includes("knife")) {
-    return (
-      <svg
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="w-24 h-24 text-white/90 drop-shadow-sm"
-      >
-        <path
-          d="M49 11L25 35"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M25 35c-4-1-9 1-11 6-1.5 3.7-2.5 7-6 9 4.5 1 11.5 1.5 16-3 3.5-3.5 3-9 1-12Z"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M36 24l4 4"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (lower.includes("easel")) {
-    return (
-      <svg
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="w-24 h-24 text-white/90 drop-shadow-sm"
-      >
-        <rect
-          x="16"
-          y="14"
-          width="32"
-          height="24"
-          rx="2"
-          stroke="currentColor"
-          strokeWidth="3"
-        />
-        <path
-          d="M32 8v6M12 38h40M23 38l-6 18M41 38l6 18M32 38v14"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-      className="w-24 h-24 text-white/90 drop-shadow-sm"
-    >
-      <path
-        d="M14 44L44 14l6 6-30 30H14v-6Z"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M38 20l6 6M14 54h36"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 function ProductDetailSkeleton() {
@@ -397,39 +261,30 @@ function ProductDetailInner({
 
       {/* Main Product Layout */}
       <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-        {/* Visual Preview / Product Artwork */}
+        {/* Visual Preview / Product Image */}
         <div className="md:col-span-6">
-          <div
-            className={`relative aspect-square sm:aspect-[4/3] md:aspect-square rounded-xl border border-gray-200 dark:border-gray-800 ${product.accentClass} text-white p-6 flex flex-col justify-between overflow-hidden shadow-sm`}
+          <ProductImage
+            src={product.image}
+            alt={product.name}
+            category={product.category}
+            accentClass={product.accentClass}
+            loading="eager"
+            className="aspect-square rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-black/30"
-            />
-
-            <div className="relative flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded bg-black/30 px-2.5 py-1 text-xs font-semibold">
+            <div className="pointer-events-none absolute inset-x-0 top-0 p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
+              <span className="rounded-full bg-black/55 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-white">
                 {product.category}
               </span>
-              <span className="rounded bg-white/20 px-2.5 py-1 text-xs font-medium">
+              <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-gray-900 shadow-xs">
                 {product.badge}
               </span>
             </div>
 
-            <div className="relative flex flex-col items-center justify-center gap-3 my-auto">
-              <div className="flex h-36 w-36 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20">
-                <CategoryArtwork category={product.category} />
-              </div>
-              <p className="text-sm font-medium text-white/90 text-center max-w-xs">
-                {product.name}
-              </p>
-            </div>
-
-            <div className="relative flex items-center justify-between gap-2 text-xs text-white/85">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 flex items-center justify-between gap-2 text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
               <span className="font-mono">SKU #{product.id}</span>
               <span>TuliNova Studio Edition</span>
             </div>
-          </div>
+          </ProductImage>
         </div>
 
         {/* Product Info & Purchase Controls */}
@@ -614,18 +469,23 @@ function ProductDetailInner({
                   className="group rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:border-black dark:hover:border-gray-500 transition-colors flex flex-col justify-between"
                 >
                   <div>
-                    <div
-                      className={`h-20 ${related.accentClass} text-white p-4 flex flex-col justify-between`}
+                    <ProductImage
+                      src={related.image}
+                      alt={related.name}
+                      category={related.category}
+                      accentClass={related.accentClass}
+                      className="w-full aspect-[4/3]"
+                      imgClassName="transition-transform duration-300 group-hover:scale-105"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded bg-black/30 px-2 py-0.5 text-xs font-semibold">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
+                        <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
                           {related.category}
                         </span>
-                        <span className="rounded bg-white/20 px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
                           {related.badge}
                         </span>
                       </div>
-                    </div>
+                    </ProductImage>
 
                     <div className="p-4 space-y-2">
                       <h3 className="font-bold text-base leading-snug group-hover:underline">

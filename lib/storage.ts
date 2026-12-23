@@ -27,6 +27,7 @@ export interface ArtProduct {
   description: string;
   badge: string;
   accentClass: string;
+  image?: string;
   paintColor?: PaintColorName;
   mixResultName?: PaintShadeName;
 }
@@ -231,12 +232,14 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     if (!def) return item;
     const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
     const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
-    if (needsPaintColor || needsMixResult) {
+    const needsImage = Boolean(def.image && !item.image);
+    if (needsPaintColor || needsMixResult || needsImage) {
       changed = true;
       return {
         ...item,
         ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
         ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
+        ...(needsImage ? { image: def.image } : {}),
       };
     }
     return item;
