@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { StoreOrder, formatBDT } from "@/lib/storage";
+import { StoreOrder, formatBDT, getCartItemKey } from "@/lib/storage";
 
 function getStatusBadgeStyle(status: StoreOrder["status"]): string {
   switch (status) {
@@ -236,10 +236,21 @@ export default function OrderConfirmationModal({
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {order.items.map((item) => (
-                    <tr key={item.productId}>
+                    <tr key={getCartItemKey(item)}>
                       <td className="py-2.5 px-3">
-                        <p className="font-semibold text-gray-900 dark:text-white invoice-heading">
-                          {item.name}
+                        <p className="font-semibold text-gray-900 dark:text-white invoice-heading flex flex-wrap items-center gap-1.5">
+                          <span>{item.name}</span>
+                          {item.framing && (
+                            <span
+                              className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                item.framing === "Framed"
+                                  ? "bg-amber-100 text-amber-900 border-amber-300"
+                                  : "bg-stone-100 text-stone-700 border-stone-300"
+                              }`}
+                            >
+                              {item.framing}
+                            </span>
+                          )}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400 invoice-muted">
                           {item.category}

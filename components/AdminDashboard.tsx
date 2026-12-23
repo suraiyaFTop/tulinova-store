@@ -829,9 +829,14 @@ export default function AdminDashboard() {
                           <p className="font-medium">
                             {itemCount} {itemCount === 1 ? "item" : "items"}
                           </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[14rem]">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[16rem]">
                             {order.items
-                              .map((i) => `${i.name} ×${i.quantity}`)
+                              .map(
+                                (i) =>
+                                  `${i.name}${
+                                    i.framing ? ` (${i.framing})` : ""
+                                  } ×${i.quantity}`
+                              )
                               .join(", ")}
                           </p>
                         </td>

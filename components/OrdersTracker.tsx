@@ -14,6 +14,7 @@ import {
   SessionUser,
   StoreOrder,
   formatBDT,
+  getCartItemKey,
   getRoleBadgeClass,
   normalizeUserRole,
   useLocalStorageState,
@@ -372,11 +373,24 @@ export default function OrdersTracker() {
                   <ul className="rounded bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-gray-800 p-3 text-sm space-y-1">
                     {order.items.map((item) => (
                       <li
-                        key={item.productId}
-                        className="flex justify-between gap-2"
+                        key={getCartItemKey(item)}
+                        className="flex flex-wrap items-center justify-between gap-2"
                       >
-                        <span>
-                          {item.name} &times; {item.quantity}
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {item.name} &times; {item.quantity}
+                          </span>
+                          {item.framing && (
+                            <span
+                              className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                item.framing === "Framed"
+                                  ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                                  : "bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-stone-300 border-stone-300 dark:border-neutral-700"
+                              }`}
+                            >
+                              {item.framing}
+                            </span>
+                          )}
                         </span>
                         <span className="font-medium">
                           {formatBDT(item.price * item.quantity)}

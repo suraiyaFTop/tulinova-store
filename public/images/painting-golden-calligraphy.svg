@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="55%" stop-color="#292524"/>
+      <stop offset="100%" stop-color="#1a1614"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6e29c"/>
+      <stop offset="45%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#9e761e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#d4af37" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="390" r="320" fill="url(#glow)"/>
+  <rect x="78" y="78" width="644" height="644" fill="none" stroke="url(#gold)" stroke-width="2" stroke-opacity="0.45"/>
+  <rect x="96" y="96" width="608" height="608" fill="none" stroke="url(#gold)" stroke-width="1" stroke-opacity="0.28"/>
+  <!-- Graceful ornamental arch -->
+  <path d="M190 610 L190 360 C190 215 315 150 400 135 C485 150 610 215 610 360 L610 610" fill="none" stroke="url(#gold)" stroke-width="2" stroke-opacity="0.4"/>
+  <!-- Stylized sweeping Arabic calligraphy brushstroke motif -->
+  <path d="M235 450 C255 390 295 365 320 405 C345 445 310 505 268 495 C242 489 240 462 272 448" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M355 280 C362 340 362 405 352 462 C347 488 370 508 398 486 C428 462 430 408 424 356" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M460 250 C464 335 462 415 452 485" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M485 450 C520 432 558 415 580 390 C562 445 516 496 462 508" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/>
+  <path d="M295 335 C365 315 468 298 545 278" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round" stroke-opacity="0.88"/>
+  <path d="M245 552 C340 532 460 532 555 552" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+  <!-- Gold leaf accents -->
+  <circle cx="318" cy="306" r="6" fill="url(#gold)"/>
+  <circle cx="395" cy="328" r="7" fill="url(#gold)"/>
+  <circle cx="525" cy="336" r="6" fill="url(#gold)"/>
+  <circle cx="545" cy="355" r="5" fill="url(#gold)"/>
+  <circle cx="400" cy="590" r="5" fill="url(#gold)" fill-opacity="0.85"/>
+  <circle cx="378" cy="590" r="2.5" fill="url(#gold)" fill-opacity="0.6"/>
+  <circle cx="422" cy="590" r="2.5" fill="url(#gold)" fill-opacity="0.6"/>
+  <!-- Delicate corner flourishes -->
+  <circle cx="96" cy="96" r="4" fill="url(#gold)" fill-opacity="0.6"/>
+  <circle cx="704" cy="96" r="4" fill="url(#gold)" fill-opacity="0.6"/>
+  <circle cx="96" cy="704" r="4" fill="url(#gold)" fill-opacity="0.6"/>
+  <circle cx="704" cy="704" r="4" fill="url(#gold)" fill-opacity="0.6"/>
+  <g fill="#f6e29c" fill-opacity="0.22">
+    <circle cx="150" cy="210" r="2"/><circle cx="645" cy="240" r="2.5"/>
+    <circle cx="165" cy="560" r="2"/><circle cx="628" cy="520" r="2"/>
+    <circle cx="290" cy="180" r="1.8"/><circle cx="520" cy="195" r="2.2"/>
+  </g>
+</svg>

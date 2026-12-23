@@ -11,6 +11,7 @@ import {
   SessionUser,
   StoreOrder,
   formatBDT,
+  getCartItemKey,
   useLocalStorageState,
 } from "@/lib/storage";
 
@@ -92,11 +93,11 @@ export default function CartPage() {
   const shipping = appliedPromo === "FREESHIP" ? 0 : baseShipping;
   const total = Math.max(0, subtotal - discount + shipping);
 
-  const handleUpdateQuantity = (productId: number, delta: number) => {
+  const handleUpdateQuantity = (itemKey: string, delta: number) => {
     setCart((prev) =>
       prev
         .map((item) =>
-          item.productId === productId
+          getCartItemKey(item) === itemKey
             ? { ...item, quantity: item.quantity + delta }
             : item
         )
@@ -104,8 +105,8 @@ export default function CartPage() {
     );
   };
 
-  const handleRemoveItem = (productId: number) => {
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  const handleRemoveItem = (itemKey: string) => {
+    setCart((prev) => prev.filter((item) => getCartItemKey(item) !== itemKey));
   };
 
   const handleClearCart = () => {
@@ -324,58 +325,78 @@ export default function CartPage() {
               </button>
             </div>
 
-            {cart.map((item) => (
-              <div
-                key={item.productId}
-                className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#F472B6]/45 transition-colors"
-              >
-                <div>
-                  <span className="inline-block rounded bg-pink-50 dark:bg-pink-950/50 border border-[#F472B6]/25 px-2 py-0.5 text-xs font-medium text-[#DB2777] dark:text-[#F472B6]">
-                    {item.category}
-                  </span>
-                  <h3 className="mt-1 font-bold text-base">{item.name}</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {formatBDT(item.price)} each
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 self-end sm:self-center">
-                  <div className="inline-flex items-center rounded border border-gray-300 dark:border-gray-700">
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateQuantity(item.productId, -1)}
-                      aria-label={`Decrease quantity of ${item.name}`}
-                      className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
-                    >
-                      -
-                    </button>
-                    <span className="px-3 py-1 text-sm font-semibold min-w-[2.25rem] text-center">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateQuantity(item.productId, 1)}
-                      aria-label={`Increase quantity of ${item.name}`}
-                      className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
-                    >
-                      +
-                    </button>
+            {cart.map((item) => {
+              const itemKey = getCartItemKey(item);
+              return (
+                <div
+                  key={itemKey}
+                  className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#F472B6]/45 transition-colors"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-block rounded bg-pink-50 dark:bg-pink-950/50 border border-[#F472B6]/25 px-2 py-0.5 text-xs font-medium text-[#DB2777] dark:text-[#F472B6]">
+                        {item.category}
+                      </span>
+                      {item.framing && (
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                            item.framing === "Framed"
+                              ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                              : "bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-stone-300 border-stone-300 dark:border-neutral-700"
+                          }`}
+                        >
+                          {item.framing}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-1 font-bold text-base">{item.name}</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {formatBDT(item.price)} each
+                    </p>
                   </div>
 
-                  <p className="font-bold min-w-[5rem] text-right">
-                    {formatBDT(item.price * item.quantity)}
-                  </p>
+                  <div className="flex items-center gap-3 self-end sm:self-center">
+                    <div className="inline-flex items-center rounded border border-gray-300 dark:border-gray-700">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateQuantity(itemKey, -1)}
+                        aria-label={`Decrease quantity of ${item.name}${
+                          item.framing ? ` (${item.framing})` : ""
+                        }`}
+                        className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="px-3 py-1 text-sm font-semibold min-w-[2.25rem] text-center">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateQuantity(itemKey, 1)}
+                        aria-label={`Increase quantity of ${item.name}${
+                          item.framing ? ` (${item.framing})` : ""
+                        }`}
+                        className="px-3 py-1 font-bold hover:bg-pink-50 dark:hover:bg-neutral-800 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(item.productId)}
-                    className="bg-red-600 text-white px-3 py-1.5 rounded text-xs font-semibold hover:bg-red-700 cursor-pointer"
-                  >
-                    Remove
-                  </button>
+                    <p className="font-bold min-w-[5rem] text-right">
+                      {formatBDT(item.price * item.quantity)}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(itemKey)}
+                      className="bg-red-600 text-white px-3 py-1.5 rounded text-xs font-semibold hover:bg-red-700 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </section>
 
           {/* Summary & Checkout Form */}

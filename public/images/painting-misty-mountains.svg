@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#dfeee7"/>
+      <stop offset="55%" stop-color="#eef5f0"/>
+      <stop offset="100%" stop-color="#cfe0d6"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#f3f8f4" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#sky)"/>
+  <circle cx="600" cy="190" r="76" fill="#fffdf6" fill-opacity="0.82"/>
+  <!-- Layered atmospheric mountain ranges -->
+  <path d="M0 370 Q140 245 265 320 T555 245 Q685 200 800 310 L800 800 L0 800 Z" fill="#9fbdb0"/>
+  <rect y="305" width="800" height="120" fill="url(#mist)"/>
+  <path d="M0 450 Q165 315 325 395 T670 330 Q745 310 800 385 L800 800 L0 800 Z" fill="#6f9786"/>
+  <rect y="395" width="800" height="135" fill="url(#mist)"/>
+  <path d="M0 530 Q180 415 375 495 T800 445 L800 800 L0 800 Z" fill="#416b5b"/>
+  <rect y="495" width="800" height="115" fill="url(#mist)"/>
+  <path d="M0 620 Q205 510 430 600 T800 545 L800 800 L0 800 Z" fill="#234538"/>
+  <path d="M0 705 Q220 640 465 715 T800 665 L800 800 L0 800 Z" fill="#162e25"/>
+  <!-- Soft foreground pine silhouettes -->
+  <g fill="#12271f">
+    <polygon points="105,600 72,725 138,725"/>
+    <polygon points="105,635 64,765 146,765"/>
+    <polygon points="175,640 150,745 200,745"/>
+    <polygon points="690,575 654,715 726,715"/>
+    <polygon points="690,615 645,760 735,760"/>
+    <polygon points="615,628 588,738 642,738"/>
+  </g>
+</svg>

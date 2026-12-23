@@ -9,14 +9,19 @@ import {
   useSyncExternalStore,
 } from "react";
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
+import FramingSelector from "./FramingSelector";
 import ProductImage from "./ProductImage";
 import {
   ArtProduct,
   CART_STORAGE_KEY,
   CartItem,
+  DEFAULT_FRAME_PRICE,
+  FramingOption,
   PRODUCTS_STORAGE_KEY,
   StockStatus,
   formatBDT,
+  getCartItemKey,
+  getEffectiveUnitPrice,
   hasStorageKey,
   useLocalStorageState,
 } from "@/lib/storage";
@@ -79,6 +84,7 @@ function ProductDetailInner({
   );
 
   const [quantity, setQuantity] = useState(1);
+  const [framing, setFraming] = useState<FramingOption>("Unframed");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -121,7 +127,9 @@ function ProductDetailInner({
 
   const inCartQty = useMemo(() => {
     if (!product) return 0;
-    return cart.find((item) => item.productId === product.id)?.quantity ?? 0;
+    return cart
+      .filter((item) => item.productId === product.id)
+      .reduce((sum, item) => sum + item.quantity, 0);
   }, [cart, product]);
 
   if (!isClient) {
@@ -176,6 +184,8 @@ function ProductDetailInner({
     maxAddable === 0 ? 0 : Math.min(Math.max(1, quantity), maxAddable);
   const effectiveStatus: StockStatus =
     product.stock <= 0 ? "Out of Stock" : product.stockStatus;
+  const selectedFraming = product.supportsFraming ? framing : undefined;
+  const unitPrice = getEffectiveUnitPrice(product, selectedFraming);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -199,12 +209,19 @@ function ProductDetailInner({
   const handleAddToCart = () => {
     if (isOutOfStock || maxAddable <= 0 || selectedQty <= 0) return;
 
+    const targetKey = getCartItemKey({
+      productId: product.id,
+      framing: selectedFraming,
+    });
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.productId === product.id);
+      const existing = prev.find((item) => getCartItemKey(item) === targetKey);
       if (existing) {
         const nextQty = Math.min(product.stock, existing.quantity + selectedQty);
         return prev.map((item) =>
-          item.productId === product.id ? { ...item, quantity: nextQty } : item
+          getCartItemKey(item) === targetKey
+            ? { ...item, quantity: nextQty }
+            : item
         );
       }
       return [
@@ -213,14 +230,18 @@ function ProductDetailInner({
           productId: product.id,
           name: product.name,
           category: product.category,
-          price: product.price,
+          price: unitPrice,
           quantity: selectedQty,
+          ...(selectedFraming ? { framing: selectedFraming } : {}),
         },
       ];
     });
 
     const unitLabel = selectedQty === 1 ? "item" : "items";
-    showToast(`Added ${selectedQty} ${unitLabel} (${product.name}) to cart.`);
+    const framingLabel = selectedFraming ? ` — ${selectedFraming}` : "";
+    showToast(
+      `Added ${selectedQty} ${unitLabel} (${product.name}${framingLabel}) to cart.`
+    );
     setQuantity(1);
   };
 
@@ -263,28 +284,44 @@ function ProductDetailInner({
       <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         {/* Visual Preview / Product Image */}
         <div className="md:col-span-6">
-          <ProductImage
-            src={product.image}
-            alt={product.name}
-            category={product.category}
-            accentClass={product.accentClass}
-            loading="eager"
-            className="aspect-square rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm"
+          <div
+            className={`rounded-2xl transition-all duration-300 ${
+              product.supportsFraming && framing === "Framed"
+                ? "p-5 bg-[#e8dfd3] dark:bg-[#2a231d] border border-[#cbbba6] dark:border-[#4b3f33] shadow-lg"
+                : ""
+            }`}
           >
-            <div className="pointer-events-none absolute inset-x-0 top-0 p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
-              <span className="rounded-full bg-black/55 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-white">
-                {product.category}
-              </span>
-              <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-gray-900 shadow-xs">
-                {product.badge}
-              </span>
-            </div>
+            <ProductImage
+              src={product.image}
+              alt={product.name}
+              category={product.category}
+              accentClass={product.accentClass}
+              loading="eager"
+              className={`aspect-square transition-all duration-300 ${
+                product.supportsFraming && framing === "Framed"
+                  ? "rounded-sm ring-[12px] ring-[#4a3525] shadow-2xl"
+                  : "rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm"
+              }`}
+            >
+              <div className="pointer-events-none absolute inset-x-0 top-0 p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
+                <span className="rounded-full bg-black/55 backdrop-blur-xs px-3 py-1 text-xs font-semibold text-white">
+                  {product.category}
+                </span>
+                <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-gray-900 shadow-xs">
+                  {product.badge}
+                </span>
+              </div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 flex items-center justify-between gap-2 text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
-              <span className="font-mono">SKU #{product.id}</span>
-              <span>TuliNova Studio Edition</span>
-            </div>
-          </ProductImage>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 flex items-center justify-between gap-2 text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
+                <span className="font-mono">SKU #{product.id}</span>
+                <span>
+                  {product.supportsFraming
+                    ? `${framing} Preview`
+                    : "TuliNova Studio Edition"}
+                </span>
+              </div>
+            </ProductImage>
+          </div>
         </div>
 
         {/* Product Info & Purchase Controls */}
@@ -314,7 +351,13 @@ function ProductDetailInner({
             </h1>
 
             <div className="flex flex-wrap items-baseline gap-3">
-              <p className="text-3xl font-bold">{formatBDT(product.price)}</p>
+              <p className="text-3xl font-bold">{formatBDT(unitPrice)}</p>
+              {selectedFraming === "Framed" && (
+                <span className="text-xs font-semibold text-[#DB2777] dark:text-[#F472B6]">
+                  Includes {formatBDT(product.framePrice ?? DEFAULT_FRAME_PRICE)}{" "}
+                  studio frame
+                </span>
+              )}
               <span className="text-xs text-gray-500 dark:text-gray-400">
                 Free studio shipping on orders over ৳2,000
               </span>
@@ -329,6 +372,16 @@ function ProductDetailInner({
               {product.description}
             </p>
           </div>
+
+          {/* Framing Option Selector (for Paintings & Calligraphy) */}
+          {product.supportsFraming && (
+            <FramingSelector
+              basePrice={product.price}
+              framePrice={product.framePrice ?? DEFAULT_FRAME_PRICE}
+              value={framing}
+              onChange={setFraming}
+            />
+          )}
 
           {/* Quantity Selector & Add to Cart */}
           <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-900 p-5 space-y-4">
@@ -387,9 +440,9 @@ function ProductDetailInner({
                     ? "Max Stock in Cart"
                     : selectedQty > 1
                       ? `Add ${selectedQty} to Cart — ${formatBDT(
-                          product.price * selectedQty
+                          unitPrice * selectedQty
                         )}`
-                      : `Add to Cart — ${formatBDT(product.price)}`}
+                      : `Add to Cart — ${formatBDT(unitPrice)}`}
               </button>
 
               {inCartQty > 0 && (
@@ -414,6 +467,22 @@ function ProductDetailInner({
 
           {/* Product Meta Summary */}
           <dl className="grid grid-cols-2 gap-3 text-sm">
+            {product.size && (
+              <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
+                <dt className="text-xs text-gray-500 dark:text-gray-400">
+                  Canvas Size
+                </dt>
+                <dd className="mt-0.5 font-semibold">{product.size}</dd>
+              </div>
+            )}
+            {product.medium && (
+              <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
+                <dt className="text-xs text-gray-500 dark:text-gray-400">
+                  Medium
+                </dt>
+                <dd className="mt-0.5 font-semibold">{product.medium}</dd>
+              </div>
+            )}
             <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-3">
               <dt className="text-xs text-gray-500 dark:text-gray-400">SKU</dt>
               <dd className="mt-0.5 font-mono font-semibold">#{product.id}</dd>

@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FramingSelector from "./FramingSelector";
 import MixAndSaveTip from "./MixAndSaveTip";
 import ProductImage from "./ProductImage";
 import { getProductRatingSummary } from "@/lib/productReviews";
-import { ArtProduct, StockStatus, formatBDT } from "@/lib/storage";
+import {
+  ArtProduct,
+  DEFAULT_FRAME_PRICE,
+  FramingOption,
+  StockStatus,
+  formatBDT,
+  getEffectiveUnitPrice,
+} from "@/lib/storage";
 
 function StarRating({
   rating,
@@ -52,11 +60,16 @@ export default function ProductQuickViewModal({
   product: ArtProduct;
   inCartQty: number;
   getStockBadgeClass: (status: StockStatus) => string;
-  onAddToCart: (product: ArtProduct, quantity: number) => boolean;
+  onAddToCart: (
+    product: ArtProduct,
+    quantity: number,
+    framing?: FramingOption
+  ) => boolean;
   onClose: () => void;
 }) {
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const [framing, setFraming] = useState<FramingOption>("Unframed");
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -70,10 +83,12 @@ export default function ProductQuickViewModal({
     product.stockStatus === "Out of Stock" || product.stock <= 0;
   const maxQty = Math.max(1, product.stock);
   const ratingSummary = getProductRatingSummary(product.id);
+  const selectedFraming = product.supportsFraming ? framing : undefined;
+  const unitPrice = getEffectiveUnitPrice(product, selectedFraming);
 
   const handleAdd = () => {
     if (isOutOfStock) return;
-    const addedImmediately = onAddToCart(product, quantity);
+    const addedImmediately = onAddToCart(product, quantity, selectedFraming);
     if (addedImmediately) {
       setJustAdded(true);
     }
@@ -93,39 +108,55 @@ export default function ProductQuickViewModal({
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#F472B6]/45 dark:border-[#EC4899]/40 bg-white dark:bg-neutral-900 shadow-2xl"
       >
         {/* Visual Banner / Product Image Header */}
-        <ProductImage
-          src={product.image}
-          alt={product.name}
-          category={product.category}
-          accentClass={product.accentClass}
-          className="w-full aspect-[16/10]"
-          loading="eager"
+        <div
+          className={`transition-all duration-300 ${
+            product.supportsFraming && framing === "Framed"
+              ? "p-4 bg-[#e8dfd3] dark:bg-[#2a231d]"
+              : ""
+          }`}
         >
-          <div className="absolute inset-x-0 top-0 p-4 flex items-start justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-1 text-xs font-semibold text-white">
-                {product.category}
-              </span>
-              <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-xs">
-                {product.badge}
-              </span>
+          <ProductImage
+            src={product.image}
+            alt={product.name}
+            category={product.category}
+            accentClass={product.accentClass}
+            className={`w-full aspect-[16/10] transition-all duration-300 ${
+              product.supportsFraming && framing === "Framed"
+                ? "ring-[10px] ring-[#4a3525] shadow-xl rounded-sm"
+                : ""
+            }`}
+            loading="eager"
+          >
+            <div className="absolute inset-x-0 top-0 p-4 flex items-start justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-1 text-xs font-semibold text-white">
+                  {product.category}
+                </span>
+                <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-xs">
+                  {product.badge}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close quick view"
+                className="rounded-full bg-black/55 hover:bg-black/75 text-white h-8 w-8 inline-flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
+              >
+                &times;
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close quick view"
-              className="rounded-full bg-black/55 hover:bg-black/75 text-white h-8 w-8 inline-flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
-            >
-              &times;
-            </button>
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 p-4 flex items-center justify-between text-xs text-white font-mono bg-gradient-to-t from-black/55 to-transparent">
-            <span>SKU #{product.id}</span>
-            <span>TuliNova Studio Selection</span>
-          </div>
-        </ProductImage>
+            <div className="absolute inset-x-0 bottom-0 p-4 flex items-center justify-between text-xs text-white font-mono bg-gradient-to-t from-black/55 to-transparent">
+              <span>SKU #{product.id}</span>
+              <span>
+                {product.supportsFraming
+                  ? `${framing} Preview`
+                  : "TuliNova Studio Selection"}
+              </span>
+            </div>
+          </ProductImage>
+        </div>
 
         {/* Body */}
         <div className="p-6 space-y-5">
@@ -139,7 +170,7 @@ export default function ProductQuickViewModal({
                 {product.name}
               </h2>
               <p className="text-2xl font-extrabold text-[#EC4899] dark:text-[#F472B6] shrink-0">
-                {formatBDT(product.price)}
+                {formatBDT(unitPrice)}
               </p>
             </div>
 
@@ -179,6 +210,45 @@ export default function ProductQuickViewModal({
               {product.description}
             </p>
           </div>
+
+          {/* Artwork Specifications (for Paintings / Calligraphy) */}
+          {(product.size || product.medium) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {product.size && (
+                <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-neutral-950 px-3 py-2">
+                  <span className="text-gray-500 dark:text-gray-400">
+                    Canvas Size:
+                  </span>{" "}
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {product.size}
+                  </span>
+                </div>
+              )}
+              {product.medium && (
+                <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-neutral-950 px-3 py-2">
+                  <span className="text-gray-500 dark:text-gray-400">
+                    Medium:
+                  </span>{" "}
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {product.medium}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Framing Option Selector */}
+          {product.supportsFraming && (
+            <FramingSelector
+              basePrice={product.price}
+              framePrice={product.framePrice ?? DEFAULT_FRAME_PRICE}
+              value={framing}
+              onChange={(next) => {
+                setFraming(next);
+                setJustAdded(false);
+              }}
+            />
+          )}
 
           {/* Quantity Selector + Add to Cart */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-950 p-4">
@@ -230,7 +300,7 @@ export default function ProductQuickViewModal({
                 ? "Out of Stock"
                 : justAdded
                   ? `Added ${quantity} to Cart!`
-                  : `Add ${quantity} to Cart — ${formatBDT(product.price * quantity)}`}
+                  : `Add ${quantity} to Cart — ${formatBDT(unitPrice * quantity)}`}
             </button>
           </div>
 

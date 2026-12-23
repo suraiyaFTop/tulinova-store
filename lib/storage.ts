@@ -17,6 +17,10 @@ export type ThemeMode = "light" | "dark";
 
 export type StockStatus = "In Stock" | "Low Stock" | "Out of Stock";
 
+export type FramingOption = "Unframed" | "Framed";
+
+export const DEFAULT_FRAME_PRICE = 800;
+
 export interface ArtProduct {
   id: number;
   name: string;
@@ -28,6 +32,10 @@ export interface ArtProduct {
   badge: string;
   accentClass: string;
   image?: string;
+  size?: string;
+  medium?: string;
+  supportsFraming?: boolean;
+  framePrice?: number;
   paintColor?: PaintColorName;
   mixResultName?: PaintShadeName;
 }
@@ -38,6 +46,25 @@ export interface CartItem {
   category: string;
   price: number;
   quantity: number;
+  framing?: FramingOption;
+}
+
+export function getCartItemKey(
+  item: Pick<CartItem, "productId" | "framing">
+): string {
+  return item.framing
+    ? `${item.productId}::${item.framing}`
+    : String(item.productId);
+}
+
+export function getEffectiveUnitPrice(
+  product: Pick<ArtProduct, "price" | "supportsFraming" | "framePrice">,
+  framing?: FramingOption
+): number {
+  if (product.supportsFraming && framing === "Framed") {
+    return product.price + (product.framePrice ?? DEFAULT_FRAME_PRICE);
+  }
+  return product.price;
 }
 
 export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered";
@@ -233,13 +260,35 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
     const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
     const needsImage = Boolean(def.image && !item.image);
-    if (needsPaintColor || needsMixResult || needsImage) {
+    const needsSize = Boolean(def.size && !item.size);
+    const needsMedium = Boolean(def.medium && !item.medium);
+    const needsSupportsFraming = Boolean(
+      def.supportsFraming && item.supportsFraming === undefined
+    );
+    const needsFramePrice = Boolean(
+      def.framePrice !== undefined && item.framePrice === undefined
+    );
+    if (
+      needsPaintColor ||
+      needsMixResult ||
+      needsImage ||
+      needsSize ||
+      needsMedium ||
+      needsSupportsFraming ||
+      needsFramePrice
+    ) {
       changed = true;
       return {
         ...item,
         ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
         ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
         ...(needsImage ? { image: def.image } : {}),
+        ...(needsSize ? { size: def.size } : {}),
+        ...(needsMedium ? { medium: def.medium } : {}),
+        ...(needsSupportsFraming
+          ? { supportsFraming: def.supportsFraming }
+          : {}),
+        ...(needsFramePrice ? { framePrice: def.framePrice } : {}),
       };
     }
     return item;

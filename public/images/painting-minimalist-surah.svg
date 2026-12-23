@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="linen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7f2eb"/>
+      <stop offset="55%" stop-color="#efe6da"/>
+      <stop offset="100%" stop-color="#e7dbcb"/>
+    </linearGradient>
+    <linearGradient id="arch" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#dcc7ab"/>
+      <stop offset="100%" stop-color="#c9af8e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#linen)"/>
+  <!-- Soft minimalist textured arch -->
+  <path d="M180 650 L180 390 A220 220 0 0 1 620 390 L620 650 Z" fill="url(#arch)" fill-opacity="0.48"/>
+  <path d="M225 650 L225 390 A175 175 0 0 1 575 390 L575 650" fill="none" stroke="#8a7459" stroke-width="1.5" stroke-opacity="0.45"/>
+  <!-- Soft charcoal minimalist crescent & calligraphic strokes -->
+  <circle cx="400" cy="275" r="28" fill="none" stroke="#3c352d" stroke-width="3" stroke-opacity="0.8"/>
+  <path d="M412 248 A28 28 0 1 0 426 289 A22 22 0 1 1 412 248 Z" fill="#b48a4e" fill-opacity="0.72"/>
+  <path d="M285 430 C325 385 375 390 400 432 C425 474 475 478 515 430" fill="none" stroke="#2f2a24" stroke-width="9" stroke-linecap="round"/>
+  <path d="M352 342 L352 496" fill="none" stroke="#2f2a24" stroke-width="9" stroke-linecap="round"/>
+  <path d="M448 358 L448 470" fill="none" stroke="#2f2a24" stroke-width="7" stroke-linecap="round" stroke-opacity="0.85"/>
+  <path d="M312 528 C370 515 430 515 488 528" fill="none" stroke="#b48a4e" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="400" cy="378" r="5" fill="#b48a4e"/>
+  <circle cx="388" cy="566" r="3" fill="#3c352d" fill-opacity="0.65"/>
+  <circle cx="400" cy="566" r="4" fill="#b48a4e"/>
+  <circle cx="412" cy="566" r="3" fill="#3c352d" fill-opacity="0.65"/>
+  <line x1="180" y1="650" x2="620" y2="650" stroke="#8a7459" stroke-width="2" stroke-opacity="0.5"/>
+  <!-- Soft painted dot texture -->
+  <rect x="64" y="64" width="672" height="672" fill="none" stroke="#8a7459" stroke-width="1" stroke-opacity="0.22"/>
+</svg>

@@ -16,10 +16,14 @@ import {
   ArtProduct,
   CART_STORAGE_KEY,
   CartItem,
+  DEFAULT_FRAME_PRICE,
+  FramingOption,
   PRODUCTS_STORAGE_KEY,
   StockStatus,
   ensureProductsSeeded,
   formatBDT,
+  getCartItemKey,
+  getEffectiveUnitPrice,
   hasStorageKey,
   useLocalStorageState,
 } from "@/lib/storage";
@@ -85,9 +89,15 @@ export default function HomeShowcase() {
     return picked.length > 0 ? picked : products.slice(0, 6);
   }, [products]);
 
+  const featuredPaintings = useMemo(() => {
+    return products.filter((p) => p.category === "Paintings");
+  }, [products]);
+
   const cartQtyById = useMemo(() => {
     const map = new Map<number, number>();
-    cart.forEach((item) => map.set(item.productId, item.quantity));
+    cart.forEach((item) =>
+      map.set(item.productId, (map.get(item.productId) ?? 0) + item.quantity)
+    );
     return map;
   }, [cart]);
 
@@ -104,7 +114,11 @@ export default function HomeShowcase() {
   }, [cart, products]);
 
   const addProductsToCart = (
-    itemsToAdd: { product: ArtProduct; quantity?: number }[]
+    itemsToAdd: {
+      product: ArtProduct;
+      quantity?: number;
+      framing?: FramingOption;
+    }[]
   ) => {
     const validItems = itemsToAdd.filter(
       ({ product, quantity = 1 }) =>
@@ -116,8 +130,18 @@ export default function HomeShowcase() {
 
     setCart((prev) => {
       const next = [...prev];
-      for (const { product, quantity = 1 } of validItems) {
-        const index = next.findIndex((item) => item.productId === product.id);
+      for (const { product, quantity = 1, framing } of validItems) {
+        const resolvedFraming = product.supportsFraming
+          ? framing ?? "Unframed"
+          : undefined;
+        const unitPrice = getEffectiveUnitPrice(product, resolvedFraming);
+        const targetKey = getCartItemKey({
+          productId: product.id,
+          framing: resolvedFraming,
+        });
+        const index = next.findIndex(
+          (item) => getCartItemKey(item) === targetKey
+        );
         if (index >= 0) {
           next[index] = {
             ...next[index],
@@ -128,8 +152,9 @@ export default function HomeShowcase() {
             productId: product.id,
             name: product.name,
             category: product.category,
-            price: product.price,
+            price: unitPrice,
             quantity,
+            ...(resolvedFraming ? { framing: resolvedFraming } : {}),
           });
         }
       }
@@ -139,7 +164,8 @@ export default function HomeShowcase() {
 
   const handleAddWithSavingsCheck = (
     product: ArtProduct,
-    quantity = 1
+    quantity = 1,
+    framing?: FramingOption
   ): boolean => {
     if (product.stockStatus === "Out of Stock" || product.stock <= 0) {
       return false;
@@ -154,7 +180,7 @@ export default function HomeShowcase() {
       }
     }
 
-    addProductsToCart([{ product, quantity }]);
+    addProductsToCart([{ product, quantity, framing }]);
     setJustAddedId(product.id);
     return true;
   };
@@ -287,6 +313,120 @@ export default function HomeShowcase() {
           })}
         </div>
       </section>
+
+      {/* Paintings & Calligraphy Showcase */}
+      {featuredPaintings.length > 0 && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
+                Original Canvas Art
+              </p>
+              <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight">
+                Paintings &amp; Calligraphy
+              </h2>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                Finished Arabic calligraphy, serene landscapes, and floral
+                canvases — available Unframed or Framed (+
+                {formatBDT(DEFAULT_FRAME_PRICE)}).
+              </p>
+            </div>
+            <Link
+              href="/shop?category=Paintings"
+              className="text-sm font-semibold text-gray-900 dark:text-gray-100 underline underline-offset-4 hover:text-[#DB2777] dark:hover:text-[#F472B6] transition-colors"
+            >
+              Browse all artworks &rarr;
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {featuredPaintings.slice(0, 3).map((artwork) => {
+              const inCartQty = cartQtyById.get(artwork.id) ?? 0;
+              return (
+                <article
+                  key={artwork.id}
+                  className="group rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-xs hover:shadow-md hover:border-amber-400/70 dark:hover:border-amber-500/50 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <Link
+                      href={`/shop/${artwork.id}`}
+                      className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500"
+                    >
+                      <ProductImage
+                        src={artwork.image}
+                        alt={artwork.name}
+                        category={artwork.category}
+                        accentClass={artwork.accentClass}
+                        className="w-full aspect-square"
+                        imgClassName="transition-transform duration-500 group-hover:scale-105"
+                      >
+                        <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/40 to-transparent">
+                          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
+                            {artwork.badge}
+                          </span>
+                          {artwork.size && (
+                            <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                              {artwork.size}
+                            </span>
+                          )}
+                        </div>
+                      </ProductImage>
+                    </Link>
+
+                    <div className="p-5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                          Framed +{formatBDT(artwork.framePrice ?? DEFAULT_FRAME_PRICE)} available
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setQuickViewProduct(artwork)}
+                          aria-label={`Quick view ${artwork.name}`}
+                          className="text-xs font-semibold text-[#DB2777] dark:text-[#F472B6] hover:underline cursor-pointer"
+                        >
+                          Quick View
+                        </button>
+                      </div>
+
+                      <h3 className="text-lg font-bold leading-snug">
+                        <Link
+                          href={`/shop/${artwork.id}`}
+                          className="hover:text-[#DB2777] dark:hover:text-[#F472B6] hover:underline transition-colors"
+                        >
+                          {artwork.name}
+                        </Link>
+                      </h3>
+
+                      {artwork.medium && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {artwork.medium}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xl font-bold text-gray-900 dark:text-white">
+                        {formatBDT(artwork.price)}
+                      </p>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {inCartQty > 0 ? `${inCartQty} in cart` : "Unframed base"}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/shop/${artwork.id}`}
+                      className="rounded-lg border border-gray-300 dark:border-gray-700 px-3.5 py-2 text-xs font-semibold hover:border-[#DB2777] hover:text-[#DB2777] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors"
+                    >
+                      Select Frame &rarr;
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Interactive Color Mixing Lab */}
       <section id="color-mixing-lab" className="scroll-mt-8 space-y-4">

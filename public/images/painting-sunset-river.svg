@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b2f5a"/>
+      <stop offset="32%" stop-color="#9e4d6e"/>
+      <stop offset="65%" stop-color="#e8825a"/>
+      <stop offset="100%" stop-color="#fbd28d"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7b476"/>
+      <stop offset="45%" stop-color="#b45a63"/>
+      <stop offset="100%" stop-color="#2c2440"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff7db"/>
+      <stop offset="65%" stop-color="#ffd580"/>
+      <stop offset="100%" stop-color="#f79d5c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <!-- Soft sunset clouds -->
+  <ellipse cx="210" cy="210" rx="140" ry="26" fill="#ffcdb2" fill-opacity="0.35"/>
+  <ellipse cx="600" cy="175" rx="165" ry="22" fill="#f7a08e" fill-opacity="0.32"/>
+  <ellipse cx="420" cy="295" rx="180" ry="18" fill="#ffe4b5" fill-opacity="0.38"/>
+  <!-- Glowing sun -->
+  <circle cx="400" cy="410" r="145" fill="url(#sun)"/>
+  <circle cx="400" cy="410" r="68" fill="#fff2cc"/>
+  <!-- Distant rolling hills -->
+  <path d="M0 440 Q150 355 310 415 T630 390 Q730 375 800 410 L800 505 L0 505 Z" fill="#6f3856" fill-opacity="0.72"/>
+  <path d="M0 465 Q190 395 360 462 T800 438 L800 510 L0 510 Z" fill="#3a233d"/>
+  <!-- River / Water -->
+  <rect y="500" width="800" height="300" fill="url(#water)"/>
+  <!-- Shimmering sun reflection -->
+  <g fill="#ffe9ad" fill-opacity="0.65">
+    <rect x="335" y="514" width="130" height="8" rx="4"/>
+    <rect x="355" y="534" width="90" height="7" rx="3.5" fill-opacity="0.58"/>
+    <rect x="320" y="556" width="160" height="6" rx="3" fill-opacity="0.5"/>
+    <rect x="360" y="580" width="80" height="6" rx="3" fill-opacity="0.45"/>
+    <rect x="342" y="608" width="116" height="5" rx="2.5" fill-opacity="0.38"/>
+    <rect x="372" y="636" width="56" height="4" rx="2" fill-opacity="0.32"/>
+  </g>
+  <!-- Foreground riverbanks & pines -->
+  <path d="M0 540 Q160 560 285 690 L330 800 L0 800 Z" fill="#1e1526"/>
+  <path d="M800 555 Q650 585 520 715 L485 800 L800 800 Z" fill="#1a1322"/>
+  <!-- Small silhouetted boat -->
+  <path d="M265 568 Q300 586 340 568 L330 578 Q300 588 275 578 Z" fill="#1e1526"/>
+  <path d="M300 568 L300 532 L320 564 Z" fill="#2b1e33"/>
+  <!-- Birds -->
+  <g fill="none" stroke="#3c223f" stroke-width="3" stroke-linecap="round">
+    <path d="M510 260 Q522 248 534 260 Q546 248 558 260"/>
+    <path d="M565 232 Q574 223 583 232 Q592 223 601 232"/>
+  </g>
+</svg>

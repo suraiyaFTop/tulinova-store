@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fdf4f6"/>
+      <stop offset="50%" stop-color="#f7e8ed"/>
+      <stop offset="100%" stop-color="#efe3ea"/>
+    </linearGradient>
+    <radialGradient id="wash1" cx="72%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#f9c2d4" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f9c2d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wash2" cx="25%" cy="68%" r="36%">
+      <stop offset="0%" stop-color="#fce1c9" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#fce1c9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <rect width="800" height="800" fill="url(#wash1)"/>
+  <rect width="800" height="800" fill="url(#wash2)"/>
+  <!-- Painterly cherry blossom branches -->
+  <path d="M-20 140 Q150 220 290 295 T600 375 Q685 405 745 450" fill="none" stroke="#533d3a" stroke-width="18" stroke-linecap="round"/>
+  <path d="M210 250 Q265 185 370 155" fill="none" stroke="#5c4440" stroke-width="11" stroke-linecap="round"/>
+  <path d="M405 332 Q450 265 555 215" fill="none" stroke="#5c4440" stroke-width="9" stroke-linecap="round"/>
+  <path d="M490 350 Q465 420 420 485" fill="none" stroke="#684e4a" stroke-width="7" stroke-linecap="round"/>
+  <!-- Soft blossom clusters -->
+  <g>
+    <circle cx="155" cy="195" r="34" fill="#f7a8be"/>
+    <circle cx="188" cy="175" r="24" fill="#fde2ea"/>
+    <circle cx="290" cy="175" r="36" fill="#f28ca9"/>
+    <circle cx="332" cy="158" r="28" fill="#fbd2df"/>
+    <circle cx="385" cy="148" r="30" fill="#f8b4c8"/>
+    <circle cx="275" cy="285" r="42" fill="#f9c2d4"/>
+    <circle cx="315" cy="308" r="28" fill="#fff0f5"/>
+    <circle cx="430" cy="278" r="32" fill="#f28ca9"/>
+    <circle cx="485" cy="242" r="38" fill="#fbd2df"/>
+    <circle cx="535" cy="215" r="34" fill="#f7a8be"/>
+    <circle cx="580" cy="232" r="22" fill="#fff0f5"/>
+    <circle cx="530" cy="355" r="40" fill="#f7a8be"/>
+    <circle cx="578" cy="378" r="32" fill="#fde2ea"/>
+    <circle cx="642" cy="400" r="36" fill="#f28ca9"/>
+    <circle cx="690" cy="422" r="28" fill="#fbd2df"/>
+    <circle cx="432" cy="458" r="32" fill="#f9c2d4"/>
+    <circle cx="408" cy="492" r="24" fill="#fff0f5"/>
+    <!-- Warm flower centers -->
+    <circle cx="290" cy="175" r="5" fill="#e8a45c"/>
+    <circle cx="275" cy="285" r="6" fill="#e8a45c"/>
+    <circle cx="485" cy="242" r="5" fill="#e8a45c"/>
+    <circle cx="530" cy="355" r="6" fill="#e8a45c"/>
+    <circle cx="642" cy="400" r="5" fill="#e8a45c"/>
+    <circle cx="432" cy="458" r="4" fill="#e8a45c"/>
+  </g>
+  <!-- Drifting petals -->
+  <g fill="#f5a2ba" fill-opacity="0.72">
+    <ellipse cx="180" cy="470" rx="11" ry="6" transform="rotate(-24 180 470)"/>
+    <ellipse cx="265" cy="565" rx="9" ry="5" transform="rotate(18 265 565)"/>
+    <ellipse cx="355" cy="635" rx="12" ry="6" transform="rotate(-35 355 635)"/>
+    <ellipse cx="520" cy="545" rx="10" ry="5" transform="rotate(28 520 545)"/>
+    <ellipse cx="645" cy="610" rx="11" ry="6" transform="rotate(-15 645 610)"/>
+    <ellipse cx="475" cy="690" rx="8" ry="4.5" transform="rotate(42 475 690)"/>
+    <ellipse cx="140" cy="645" rx="9" ry="5" transform="rotate(12 140 645)"/>
+  </g>
+</svg>

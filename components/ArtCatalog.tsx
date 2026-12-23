@@ -18,10 +18,14 @@ import {
   ArtProduct,
   CART_STORAGE_KEY,
   CartItem,
+  DEFAULT_FRAME_PRICE,
+  FramingOption,
   PRODUCTS_STORAGE_KEY,
   StockStatus,
   ensureProductsSeeded,
   formatBDT,
+  getCartItemKey,
+  getEffectiveUnitPrice,
   useLocalStorageState,
 } from "@/lib/storage";
 
@@ -103,7 +107,11 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   }, [products, selectedCategory, priceRange, normalizedSearch]);
 
   const addProductsToCart = (
-    itemsToAdd: { product: ArtProduct; quantity?: number }[]
+    itemsToAdd: {
+      product: ArtProduct;
+      quantity?: number;
+      framing?: FramingOption;
+    }[]
   ) => {
     const validItems = itemsToAdd.filter(
       ({ product, quantity = 1 }) =>
@@ -115,8 +123,18 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
     setCart((prev) => {
       const next = [...prev];
-      for (const { product, quantity = 1 } of validItems) {
-        const index = next.findIndex((item) => item.productId === product.id);
+      for (const { product, quantity = 1, framing } of validItems) {
+        const resolvedFraming = product.supportsFraming
+          ? framing ?? "Unframed"
+          : undefined;
+        const unitPrice = getEffectiveUnitPrice(product, resolvedFraming);
+        const targetKey = getCartItemKey({
+          productId: product.id,
+          framing: resolvedFraming,
+        });
+        const index = next.findIndex(
+          (item) => getCartItemKey(item) === targetKey
+        );
         if (index >= 0) {
           next[index] = {
             ...next[index],
@@ -127,8 +145,9 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             productId: product.id,
             name: product.name,
             category: product.category,
-            price: product.price,
+            price: unitPrice,
             quantity,
+            ...(resolvedFraming ? { framing: resolvedFraming } : {}),
           });
         }
       }
@@ -150,7 +169,8 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
   const handleAddWithSavingsCheck = (
     product: ArtProduct,
-    quantity = 1
+    quantity = 1,
+    framing?: FramingOption
   ): boolean => {
     if (product.stockStatus === "Out of Stock" || product.stock <= 0) {
       return false;
@@ -165,13 +185,17 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       }
     }
 
-    addProductsToCart([{ product, quantity }]);
+    addProductsToCart([{ product, quantity, framing }]);
     setJustAddedId(product.id);
     return true;
   };
 
   const handleAddToCart = (product: ArtProduct) => {
-    handleAddWithSavingsCheck(product, 1);
+    handleAddWithSavingsCheck(
+      product,
+      1,
+      product.supportsFraming ? "Unframed" : undefined
+    );
   };
 
   const handleAddBothToCart = (productA: ArtProduct, productB: ArtProduct) => {
@@ -180,7 +204,9 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
   const cartQtyById = useMemo(() => {
     const map = new Map<number, number>();
-    cart.forEach((item) => map.set(item.productId, item.quantity));
+    cart.forEach((item) =>
+      map.set(item.productId, (map.get(item.productId) ?? 0) + item.quantity)
+    );
     return map;
   }, [cart]);
 
@@ -261,6 +287,40 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
         >
           Reset
         </button>
+      </div>
+
+      {/* Quick Category Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setSelectedCategory("ALL")}
+          className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            selectedCategory === "ALL"
+              ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
+              : "border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-300 hover:border-[#F472B6]"
+          }`}
+        >
+          All ({products.length})
+        </button>
+        {categories.map((category) => {
+          const isActive = selectedCategory === category;
+          const label =
+            category === "Paintings" ? "Paintings & Calligraphy" : category;
+          return (
+            <button
+              key={category}
+              type="button"
+              onClick={() => setSelectedCategory(category)}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                isActive
+                  ? "border-[#EC4899] bg-[#EC4899] text-white"
+                  : "border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-300 hover:border-[#F472B6]"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Interactive Color Mixing Lab */}
@@ -357,6 +417,18 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                     <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                       {product.description}
                     </p>
+                    {product.supportsFraming && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                        {product.size && (
+                          <span className="rounded bg-gray-100 dark:bg-neutral-800 px-2 py-0.5 font-medium text-gray-700 dark:text-gray-300">
+                            {product.size}
+                          </span>
+                        )}
+                        <span className="rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 font-semibold text-amber-900 dark:text-amber-300">
+                          Framed +{formatBDT(product.framePrice ?? DEFAULT_FRAME_PRICE)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
