@@ -9,6 +9,9 @@ export default function Footer() {
           <Link href="/shop" className="hover:text-white hover:underline">
             Shop Catalog
           </Link>
+          <Link href="/guides" className="hover:text-white hover:underline">
+            Art Guide
+          </Link>
           <Link href="/cart" className="hover:text-white hover:underline">
             Cart
           </Link>

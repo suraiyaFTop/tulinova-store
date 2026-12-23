@@ -444,10 +444,10 @@ export default function HomeShowcase() {
             </p>
           </div>
           <Link
-            href="/shop#color-mixing-lab"
+            href="/guides"
             className="text-sm font-semibold underline underline-offset-4 hover:text-[#DB2777] dark:hover:text-[#F472B6] transition-colors"
           >
-            Open in Shop &rarr;
+            Open Art Guide &rarr;
           </Link>
         </div>
 

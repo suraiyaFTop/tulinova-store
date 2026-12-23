@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import ColorMixingLab from "./ColorMixingLab";
 import MixAndSaveTip from "./MixAndSaveTip";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
 import ProductImage from "./ProductImage";
@@ -198,10 +197,6 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     );
   };
 
-  const handleAddBothToCart = (productA: ArtProduct, productB: ArtProduct) => {
-    addProductsToCart([{ product: productA }, { product: productB }]);
-  };
-
   const cartQtyById = useMemo(() => {
     const map = new Map<number, number>();
     cart.forEach((item) =>
@@ -321,14 +316,6 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             </button>
           );
         })}
-      </div>
-
-      {/* Interactive Color Mixing Lab */}
-      <div id="color-mixing-lab">
-        <ColorMixingLab
-          products={products}
-          onAddBothToCart={handleAddBothToCart}
-        />
       </div>
 
       {/* Product Grid */}

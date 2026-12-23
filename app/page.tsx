@@ -75,12 +75,12 @@ export default function Home() {
               >
                 Shop Now &rarr;
               </Link>
-              <a
-                href="#color-mixing-lab"
+              <Link
+                href="/guides"
                 className="inline-flex items-center justify-center rounded-xl border border-[#f472b6]/60 bg-white/80 dark:bg-neutral-900/70 px-6 py-3 text-sm font-semibold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
               >
                 Color Mixing Lab
-              </a>
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400">
