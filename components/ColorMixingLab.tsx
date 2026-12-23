@@ -108,13 +108,15 @@ export default function ColorMixingLab({
   const pairKey = `${colorA}+${colorB}`;
   const isJustAdded = addedKey === pairKey;
 
+  const isSameColor = colorA === colorB;
   const bothAvailable =
     Boolean(productA) &&
     Boolean(productB) &&
-    (productA?.stock ?? 0) > 0 &&
-    (productB?.stock ?? 0) > 0 &&
     productA?.stockStatus !== "Out of Stock" &&
-    productB?.stockStatus !== "Out of Stock";
+    productB?.stockStatus !== "Out of Stock" &&
+    (isSameColor
+      ? (productA?.stock ?? 0) >= 2
+      : (productA?.stock ?? 0) > 0 && (productB?.stock ?? 0) > 0);
 
   const combinedPrice = (productA?.price ?? 0) + (productB?.price ?? 0);
 

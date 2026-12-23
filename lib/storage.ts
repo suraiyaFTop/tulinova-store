@@ -253,7 +253,11 @@ export function readStorage<T>(key: string, fallback: T): T {
     if (cached && cached.raw === raw) {
       return cached.value as T;
     }
-    const parsed = raw === null ? fallback : (JSON.parse(raw) as T);
+    const rawParsed = raw === null ? fallback : (JSON.parse(raw) as unknown);
+    const isInvalidArray = Array.isArray(fallback) && !Array.isArray(rawParsed);
+    const isUnexpectedNull = rawParsed === null && fallback !== null;
+    const parsed =
+      isInvalidArray || isUnexpectedNull ? fallback : (rawParsed as T);
     snapshotCache.set(key, { raw, value: parsed });
     return parsed;
   } catch {

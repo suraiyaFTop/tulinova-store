@@ -391,7 +391,12 @@ export default function OrdersTracker() {
                         {formatBDT(order.total)}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {new Date(order.createdAt).toLocaleDateString()}
+                        {(() => {
+                          const d = new Date(order.createdAt);
+                          return Number.isNaN(d.getTime())
+                            ? order.createdAt
+                            : d.toLocaleDateString();
+                        })()}
                       </p>
                     </div>
                   </div>
@@ -438,7 +443,7 @@ export default function OrdersTracker() {
                             onChange={(e) =>
                               setEditOrderStatus(e.target.value as OrderStatus)
                             }
-                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                           >
                             {ORDER_STATUSES.map((status) => (
                               <option key={status} value={status}>
@@ -458,7 +463,7 @@ export default function OrdersTracker() {
                                 e.target.value as PaymentStatus
                               )
                             }
-                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                           >
                             {PAYMENT_STATUSES.map((status) => (
                               <option key={status} value={status}>
@@ -476,7 +481,7 @@ export default function OrdersTracker() {
                             value={editOrderNotes}
                             onChange={(e) => setEditOrderNotes(e.target.value)}
                             placeholder="Delivery notes..."
-                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                            className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                           />
                         </div>
                       </div>
@@ -488,7 +493,7 @@ export default function OrdersTracker() {
                           type="text"
                           value={editOrderAddress}
                           onChange={(e) => setEditOrderAddress(e.target.value)}
-                          className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                          className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                         />
                       </div>
                       <div className="flex gap-2">
@@ -630,12 +635,12 @@ export default function OrdersTracker() {
                           type="text"
                           value={editReqTitle}
                           onChange={(e) => setEditReqTitle(e.target.value)}
-                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                         />
                         <select
                           value={editReqCategory}
                           onChange={(e) => setEditReqCategory(e.target.value)}
-                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                         >
                           {REQUEST_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
@@ -648,7 +653,7 @@ export default function OrdersTracker() {
                           onChange={(e) =>
                             setEditReqStatus(e.target.value as RequestStatus)
                           }
-                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                          className="border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                         >
                           {REQUEST_STATUSES.map((status) => (
                             <option key={status} value={status}>
@@ -662,7 +667,7 @@ export default function OrdersTracker() {
                         value={editReqDetails}
                         onChange={(e) => setEditReqDetails(e.target.value)}
                         placeholder="Details..."
-                        className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-sm"
+                        className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 text-sm"
                       />
                       <div className="flex gap-2">
                         <button

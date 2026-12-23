@@ -64,6 +64,7 @@ export default function HomeShowcase() {
   const [mixSavingsPrompt, setMixSavingsPrompt] = useState<{
     product: ArtProduct;
     quantity: number;
+    framing?: FramingOption;
     recipe: MixSourceRecipe;
   } | null>(null);
 
@@ -139,13 +140,20 @@ export default function HomeShowcase() {
           productId: product.id,
           framing: resolvedFraming,
         });
+        const totalInCart = next
+          .filter((item) => item.productId === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        const maxAddable = Math.max(0, product.stock - totalInCart);
+        const addQty = Math.min(quantity, maxAddable);
+        if (addQty <= 0) continue;
+
         const index = next.findIndex(
           (item) => getCartItemKey(item) === targetKey
         );
         if (index >= 0) {
           next[index] = {
             ...next[index],
-            quantity: next[index].quantity + quantity,
+            quantity: next[index].quantity + addQty,
           };
         } else {
           next.push({
@@ -153,7 +161,7 @@ export default function HomeShowcase() {
             name: product.name,
             category: product.category,
             price: unitPrice,
-            quantity,
+            quantity: addQty,
             ...(resolvedFraming ? { framing: resolvedFraming } : {}),
           });
         }
@@ -167,7 +175,12 @@ export default function HomeShowcase() {
     quantity = 1,
     framing?: FramingOption
   ): boolean => {
-    if (product.stockStatus === "Out of Stock" || product.stock <= 0) {
+    const inCartQty = cartQtyById.get(product.id) ?? 0;
+    if (
+      product.stockStatus === "Out of Stock" ||
+      product.stock <= 0 ||
+      inCartQty >= product.stock
+    ) {
       return false;
     }
 
@@ -175,7 +188,7 @@ export default function HomeShowcase() {
     if (targetShade) {
       const recipe = findExistingMixPairInCart(targetShade, cartPaintColors);
       if (recipe) {
-        setMixSavingsPrompt({ product, quantity, recipe });
+        setMixSavingsPrompt({ product, quantity, framing, recipe });
         return false;
       }
     }
@@ -217,8 +230,11 @@ export default function HomeShowcase() {
           {featuredProducts.map((product) => {
             const inCartQty = cartQtyById.get(product.id) ?? 0;
             const isJustAdded = justAddedId === product.id;
+            const effectiveStatus: StockStatus =
+              product.stock <= 0 ? "Out of Stock" : product.stockStatus;
             const isOutOfStock =
-              product.stockStatus === "Out of Stock" || product.stock <= 0;
+              effectiveStatus === "Out of Stock" || product.stock <= 0;
+            const isMaxInCart = !isOutOfStock && inCartQty >= product.stock;
 
             return (
               <article
@@ -244,10 +260,10 @@ export default function HomeShowcase() {
                         </span>
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-xs ${getStockBadgeClass(
-                            product.stockStatus
+                            effectiveStatus
                           )}`}
                         >
-                          {product.stockStatus}
+                          {effectiveStatus}
                         </span>
                       </div>
                     </ProductImage>
@@ -297,15 +313,17 @@ export default function HomeShowcase() {
 
                   <button
                     type="button"
-                    disabled={isOutOfStock}
+                    disabled={isOutOfStock || isMaxInCart}
                     onClick={() => handleAddWithSavingsCheck(product, 1)}
                     className="rounded-lg bg-gray-900 dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-gray-900 hover:bg-[#DB2777] dark:hover:bg-[#F472B6] hover:text-white transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {isOutOfStock
                       ? "Out of Stock"
-                      : isJustAdded
-                        ? "Added!"
-                        : "Add to Cart"}
+                      : isMaxInCart
+                        ? "Max in Cart"
+                        : isJustAdded
+                          ? "Added!"
+                          : "Add to Cart"}
                   </button>
                 </div>
               </article>
@@ -479,6 +497,7 @@ export default function HomeShowcase() {
               {
                 product: mixSavingsPrompt.product,
                 quantity: mixSavingsPrompt.quantity,
+                framing: mixSavingsPrompt.framing,
               },
             ]);
             setJustAddedId(mixSavingsPrompt.product.id);

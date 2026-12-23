@@ -56,6 +56,10 @@ export default function ArtGuideColorLab() {
         const index = next.findIndex(
           (item) => item.productId === product.id && !item.framing
         );
+        const totalInCart = next
+          .filter((item) => item.productId === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        if (totalInCart >= product.stock) continue;
         if (index >= 0) {
           next[index] = {
             ...next[index],

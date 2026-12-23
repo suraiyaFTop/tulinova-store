@@ -248,9 +248,16 @@ export default function CartPage() {
     }
 
     if (isCardPayment) {
-      if (cardDigits.length < 12 || !trimmedExpiry || cvvDigits.length < 3) {
+      const validExpiry = /^(0[1-9]|1[0-2])\/\d{2}$/.test(trimmedExpiry);
+      if (
+        cardDigits.length < 12 ||
+        cardDigits.length > 19 ||
+        !validExpiry ||
+        cvvDigits.length < 3 ||
+        cvvDigits.length > 4
+      ) {
         setError(
-          "Please enter valid demo card details (Card Number, Expiry MM/YY, and 3-4 digit CVV)."
+          "Please enter valid demo card details (12–19 digit Card Number, Expiry MM/YY, and 3–4 digit CVV)."
         );
         return;
       }
@@ -430,7 +437,7 @@ export default function CartPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 self-end sm:self-center">
+                  <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">
                     <div className="inline-flex items-center rounded border border-gray-300 dark:border-gray-700">
                       <button
                         type="button"

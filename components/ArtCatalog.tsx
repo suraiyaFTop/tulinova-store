@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import MixAndSaveTip from "./MixAndSaveTip";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
@@ -25,11 +25,13 @@ import {
   formatBDT,
   getCartItemKey,
   getEffectiveUnitPrice,
+  hasStorageKey,
   useLocalStorageState,
 } from "@/lib/storage";
 
 const EMPTY_PRODUCTS: ArtProduct[] = [];
 const EMPTY_CART: CartItem[] = [];
+const EMPTY_SUBSCRIBE = () => () => {};
 
 type PriceRange = "ALL" | "UNDER_500" | "500_TO_1500" | "OVER_1500";
 
@@ -45,7 +47,12 @@ function getStockBadgeClass(status: StockStatus): string {
 }
 
 function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
-  const [products] = useLocalStorageState<ArtProduct[]>(
+  const isClient = useSyncExternalStore(
+    EMPTY_SUBSCRIBE,
+    () => true,
+    () => false
+  );
+  const [storedProducts] = useLocalStorageState<ArtProduct[]>(
     PRODUCTS_STORAGE_KEY,
     EMPTY_PRODUCTS
   );
@@ -64,12 +71,21 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const [mixSavingsPrompt, setMixSavingsPrompt] = useState<{
     product: ArtProduct;
     quantity: number;
+    framing?: FramingOption;
     recipe: MixSourceRecipe;
   } | null>(null);
 
   useEffect(() => {
     ensureProductsSeeded(DEFAULT_ART_PRODUCTS);
   }, []);
+
+  const products = useMemo(() => {
+    if (!isClient) return DEFAULT_ART_PRODUCTS;
+    if (storedProducts.length === 0 && !hasStorageKey(PRODUCTS_STORAGE_KEY)) {
+      return DEFAULT_ART_PRODUCTS;
+    }
+    return storedProducts;
+  }, [isClient, storedProducts]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -99,7 +115,11 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
         !normalizedSearch ||
         product.name.toLowerCase().includes(normalizedSearch) ||
         product.category.toLowerCase().includes(normalizedSearch) ||
-        product.description.toLowerCase().includes(normalizedSearch);
+        product.description.toLowerCase().includes(normalizedSearch) ||
+        product.badge.toLowerCase().includes(normalizedSearch) ||
+        String(product.id).includes(normalizedSearch) ||
+        Boolean(product.size?.toLowerCase().includes(normalizedSearch)) ||
+        Boolean(product.medium?.toLowerCase().includes(normalizedSearch));
 
       return matchesCategory && matchesPrice && matchesSearch;
     });
@@ -131,13 +151,20 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           productId: product.id,
           framing: resolvedFraming,
         });
+        const totalInCart = next
+          .filter((item) => item.productId === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0);
+        const maxAddable = Math.max(0, product.stock - totalInCart);
+        const addQty = Math.min(quantity, maxAddable);
+        if (addQty <= 0) continue;
+
         const index = next.findIndex(
           (item) => getCartItemKey(item) === targetKey
         );
         if (index >= 0) {
           next[index] = {
             ...next[index],
-            quantity: next[index].quantity + quantity,
+            quantity: next[index].quantity + addQty,
           };
         } else {
           next.push({
@@ -145,7 +172,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             name: product.name,
             category: product.category,
             price: unitPrice,
-            quantity,
+            quantity: addQty,
             ...(resolvedFraming ? { framing: resolvedFraming } : {}),
           });
         }
@@ -166,12 +193,25 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     return colors;
   }, [cart, products]);
 
+  const cartQtyById = useMemo(() => {
+    const map = new Map<number, number>();
+    cart.forEach((item) =>
+      map.set(item.productId, (map.get(item.productId) ?? 0) + item.quantity)
+    );
+    return map;
+  }, [cart]);
+
   const handleAddWithSavingsCheck = (
     product: ArtProduct,
     quantity = 1,
     framing?: FramingOption
   ): boolean => {
-    if (product.stockStatus === "Out of Stock" || product.stock <= 0) {
+    const inCartQty = cartQtyById.get(product.id) ?? 0;
+    if (
+      product.stockStatus === "Out of Stock" ||
+      product.stock <= 0 ||
+      inCartQty >= product.stock
+    ) {
       return false;
     }
 
@@ -179,7 +219,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     if (targetShade) {
       const recipe = findExistingMixPairInCart(targetShade, cartPaintColors);
       if (recipe) {
-        setMixSavingsPrompt({ product, quantity, recipe });
+        setMixSavingsPrompt({ product, quantity, framing, recipe });
         return false;
       }
     }
@@ -196,14 +236,6 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       product.supportsFraming ? "Unframed" : undefined
     );
   };
-
-  const cartQtyById = useMemo(() => {
-    const map = new Map<number, number>();
-    cart.forEach((item) =>
-      map.set(item.productId, (map.get(item.productId) ?? 0) + item.quantity)
-    );
-    return map;
-  }, [cart]);
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const hasActiveFilters =
@@ -253,7 +285,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           <option value="ALL">All Categories</option>
           {categories.map((category) => (
             <option key={category} value={category}>
-              {category}
+              {category === "Paintings" ? "Paintings & Calligraphy" : category}
             </option>
           ))}
         </select>
@@ -328,13 +360,18 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           {filteredProducts.map((product) => {
             const inCartQty = cartQtyById.get(product.id) ?? 0;
             const isJustAdded = justAddedId === product.id;
+            const effectiveStatus: StockStatus =
+              product.stock <= 0 ? "Out of Stock" : product.stockStatus;
             const isOutOfStock =
-              product.stockStatus === "Out of Stock" || product.stock <= 0;
+              effectiveStatus === "Out of Stock" || product.stock <= 0;
+            const isMaxInCart = !isOutOfStock && inCartQty >= product.stock;
 
+            const lowerCategory = product.category.toLowerCase();
             const isPaintProduct =
               Boolean(product.paintColor) ||
               Boolean(product.mixResultName) ||
-              product.category.toLowerCase().includes("paint");
+              (lowerCategory.includes("paint") &&
+                !lowerCategory.includes("painting"));
 
             return (
               <article
@@ -387,10 +424,10 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStockBadgeClass(
-                          product.stockStatus
+                          effectiveStatus
                         )}`}
                       >
-                        {product.stockStatus} ({product.stock})
+                        {effectiveStatus} ({product.stock})
                       </span>
                       <button
                         type="button"
@@ -434,15 +471,17 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
                     <button
                       type="button"
-                      disabled={isOutOfStock}
+                      disabled={isOutOfStock || isMaxInCart}
                       onClick={() => handleAddToCart(product)}
                       className="rounded bg-black dark:bg-white px-4 py-2 text-sm font-semibold text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       {isOutOfStock
                         ? "Out of Stock"
-                        : isJustAdded
-                          ? "Added!"
-                          : "Add to Cart"}
+                        : isMaxInCart
+                          ? "Max in Cart"
+                          : isJustAdded
+                            ? "Added!"
+                            : "Add to Cart"}
                     </button>
                   </div>
 
@@ -481,6 +520,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
               {
                 product: mixSavingsPrompt.product,
                 quantity: mixSavingsPrompt.quantity,
+                framing: mixSavingsPrompt.framing,
               },
             ]);
             setJustAddedId(mixSavingsPrompt.product.id);

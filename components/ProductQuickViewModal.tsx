@@ -79,16 +79,20 @@ export default function ProductQuickViewModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
+  const effectiveStatus: StockStatus =
+    product.stock <= 0 ? "Out of Stock" : product.stockStatus;
   const isOutOfStock =
-    product.stockStatus === "Out of Stock" || product.stock <= 0;
-  const maxQty = Math.max(1, product.stock);
+    effectiveStatus === "Out of Stock" || product.stock <= 0;
+  const maxAddable = isOutOfStock ? 0 : Math.max(0, product.stock - inCartQty);
+  const selectedQty =
+    maxAddable === 0 ? 0 : Math.min(Math.max(1, quantity), maxAddable);
   const ratingSummary = getProductRatingSummary(product.id);
   const selectedFraming = product.supportsFraming ? framing : undefined;
   const unitPrice = getEffectiveUnitPrice(product, selectedFraming);
 
   const handleAdd = () => {
-    if (isOutOfStock) return;
-    const addedImmediately = onAddToCart(product, quantity, selectedFraming);
+    if (isOutOfStock || maxAddable <= 0 || selectedQty <= 0) return;
+    const addedImmediately = onAddToCart(product, selectedQty, selectedFraming);
     if (addedImmediately) {
       setJustAdded(true);
     }
@@ -177,10 +181,10 @@ export default function ProductQuickViewModal({
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStockBadgeClass(
-                  product.stockStatus
+                  effectiveStatus
                 )}`}
               >
-                {product.stockStatus} ({product.stock})
+                {effectiveStatus} ({product.stock})
               </span>
 
               <div className="inline-flex items-center gap-1.5 text-sm">
@@ -260,9 +264,9 @@ export default function ProductQuickViewModal({
                 <button
                   type="button"
                   aria-label="Decrease quantity"
-                  disabled={isOutOfStock || quantity <= 1}
+                  disabled={isOutOfStock || maxAddable === 0 || selectedQty <= 1}
                   onClick={() => {
-                    setQuantity((q) => Math.max(1, q - 1));
+                    setQuantity((q) => Math.max(1, Math.min(q, maxAddable) - 1));
                     setJustAdded(false);
                   }}
                   className="px-3 py-1.5 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed rounded-l-lg"
@@ -273,14 +277,18 @@ export default function ProductQuickViewModal({
                   aria-label="Selected quantity"
                   className="px-3.5 py-1.5 text-sm font-bold text-gray-900 dark:text-white min-w-[2.25rem] text-center"
                 >
-                  {quantity}
+                  {selectedQty}
                 </span>
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  disabled={isOutOfStock || quantity >= maxQty}
+                  disabled={
+                    isOutOfStock || maxAddable === 0 || selectedQty >= maxAddable
+                  }
                   onClick={() => {
-                    setQuantity((q) => Math.min(maxQty, q + 1));
+                    setQuantity((q) =>
+                      Math.min(maxAddable, Math.max(1, q) + 1)
+                    );
                     setJustAdded(false);
                   }}
                   className="px-3 py-1.5 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed rounded-r-lg"
@@ -292,15 +300,17 @@ export default function ProductQuickViewModal({
 
             <button
               type="button"
-              disabled={isOutOfStock}
+              disabled={isOutOfStock || maxAddable === 0}
               onClick={handleAdd}
               className="rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-opacity"
             >
               {isOutOfStock
                 ? "Out of Stock"
-                : justAdded
-                  ? `Added ${quantity} to Cart!`
-                  : `Add ${quantity} to Cart — ${formatBDT(unitPrice * quantity)}`}
+                : maxAddable === 0
+                  ? "Max Stock in Cart"
+                  : justAdded
+                    ? `Added ${selectedQty} to Cart!`
+                    : `Add ${selectedQty} to Cart — ${formatBDT(unitPrice * selectedQty)}`}
             </button>
           </div>
 
