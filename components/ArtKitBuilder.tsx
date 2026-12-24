@@ -49,6 +49,14 @@ const BOX_STYLES: {
 const KIT_BUNDLE_DISCOUNT_RATE = 0.1;
 const MAX_GIFT_NOTE_LENGTH = 240;
 
+function createKitMeta(): { kitId: string; productId: number } {
+  const now = Date.now();
+  return {
+    kitId: String(now),
+    productId: 9000 + (now % 1000),
+  };
+}
+
 function isSurfaceProduct(p: ArtProduct): boolean {
   const cat = p.category.toLowerCase();
   return (
@@ -214,13 +222,13 @@ export default function ArtKitBuilder() {
     const trimmedNote = giftNote.trim();
     const kitItems = [selectedSurface, ...selectedAddons];
     const itemNames = kitItems.map((p) => p.name);
-    const kitId = String(Date.now());
+    const { kitId, productId } = createKitMeta();
     const kitName = `Custom Art Kit (${selectedSurface.name} + ${selectedAddons.length} ${
       selectedAddons.length === 1 ? "item" : "items"
     })`;
 
     const newCartItem: CartItem = {
-      productId: 9000 + (Date.now() % 1000),
+      productId,
       name: kitName,
       category: "Custom Art Kit",
       price: finalTotal,
