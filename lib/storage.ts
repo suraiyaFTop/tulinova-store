@@ -41,6 +41,15 @@ export interface ArtProduct {
   mixResultName?: PaintShadeName;
 }
 
+export interface CartKitDetails {
+  id: string;
+  items: string[];
+  boxStyle: string;
+  giftNote?: string;
+  originalSubtotal: number;
+  bundleDiscount: number;
+}
+
 export interface CartItem {
   productId: number;
   name: string;
@@ -50,15 +59,20 @@ export interface CartItem {
   framing?: FramingOption;
   frameStyle?: string;
   canvasSize?: string;
+  kitDetails?: CartKitDetails;
 }
 
 export function getCartItemKey(
-  item: Pick<CartItem, "productId" | "framing" | "frameStyle" | "canvasSize">
+  item: Pick<
+    CartItem,
+    "productId" | "framing" | "frameStyle" | "canvasSize" | "kitDetails"
+  >
 ): string {
   const parts = [String(item.productId)];
   if (item.framing) parts.push(item.framing);
   if (item.frameStyle) parts.push(item.frameStyle);
   if (item.canvasSize) parts.push(item.canvasSize);
+  if (item.kitDetails?.id) parts.push(`kit:${item.kitDetails.id}`);
   return parts.join("::");
 }
 

@@ -440,6 +440,27 @@ export default function CartPage() {
                     <p className="text-sm text-gray-600 dark:text-gray-400">
                       {formatBDT(item.price)} each
                     </p>
+                    {item.kitDetails && (
+                      <div className="mt-2 rounded-lg border border-[#F472B6]/35 dark:border-[#EC4899]/30 bg-pink-50/70 dark:bg-pink-950/25 p-2.5 text-xs space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block rounded-full bg-[#EC4899] px-2 py-0.5 text-[10px] font-bold text-white">
+                            10% Bundle Saved (-{formatBDT(item.kitDetails.bundleDiscount)})
+                          </span>
+                          <span className="inline-block rounded-full border border-[#F472B6]/40 bg-white dark:bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                            {item.kitDetails.boxStyle}
+                          </span>
+                        </div>
+                        <p className="text-gray-700 dark:text-gray-300 leading-snug">
+                          <span className="font-semibold">Includes:</span>{" "}
+                          {item.kitDetails.items.join(" • ")}
+                        </p>
+                        {item.kitDetails.giftNote && (
+                          <p className="italic text-[#9D174D] dark:text-[#F9A8D4]">
+                            Gift note: &ldquo;{item.kitDetails.giftNote}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">

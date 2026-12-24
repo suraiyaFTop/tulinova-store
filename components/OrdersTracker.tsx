@@ -1090,13 +1090,28 @@ export default function OrdersTracker() {
                                   : "bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-stone-300 border-stone-300 dark:border-neutral-700"
                               }`}
                             >
-                              {item.framing}
+                              {item.frameStyle || item.framing}
+                            </span>
+                          )}
+                          {item.kitDetails && (
+                            <span className="inline-block rounded-full border border-[#F472B6]/40 bg-pink-50 dark:bg-pink-950/40 px-2 py-0.5 text-[11px] font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                              {item.kitDetails.boxStyle}
                             </span>
                           )}
                         </span>
                         <span className="font-medium">
                           {formatBDT(item.price * item.quantity)}
                         </span>
+                        {item.kitDetails && (
+                          <div className="w-full text-xs text-gray-500 dark:text-gray-400 pl-2 border-l-2 border-[#F472B6]/40 space-y-0.5">
+                            <p>{item.kitDetails.items.join(" • ")}</p>
+                            {item.kitDetails.giftNote && (
+                              <p className="italic text-[#BE185D] dark:text-[#F9A8D4]">
+                                Gift note: &ldquo;{item.kitDetails.giftNote}&rdquo;
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

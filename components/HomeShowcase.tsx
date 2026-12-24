@@ -506,6 +506,34 @@ export default function HomeShowcase() {
         </section>
       )}
 
+      {/* Build Your Own Art Kit Banner */}
+      <section className="rounded-2xl border border-[#F472B6]/45 dark:border-[#EC4899]/35 bg-gradient-to-r from-pink-50 via-white to-rose-50 dark:from-neutral-900 dark:via-neutral-900 dark:to-pink-950/30 p-6 sm:p-8 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center rounded-full bg-[#EC4899] px-3 py-1 text-xs font-bold text-white">
+              Bundle &amp; Save 10%
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+              Build Your Own Art Kit
+            </h2>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed">
+              Mix a stretched canvas or sketchbook with your favorite paints,
+              brushes, and a gift box note — we automatically apply a{" "}
+              <strong className="text-[#DB2777] dark:text-[#F472B6]">
+                10% bundle discount
+              </strong>{" "}
+              at checkout.
+            </p>
+          </div>
+          <Link
+            href="/kit-builder"
+            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#DB2777] to-[#EC4899] px-6 py-3 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity shrink-0"
+          >
+            Start Building Kit &rarr;
+          </Link>
+        </div>
+      </section>
+
       {/* Interactive Color Mixing Lab */}
       <section id="color-mixing-lab" className="scroll-mt-8 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
