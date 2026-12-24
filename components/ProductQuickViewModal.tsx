@@ -121,6 +121,7 @@ export default function ProductQuickViewModal({
         >
           <ProductImage
             src={product.image}
+            fallbackSrc={product.fallbackImage}
             alt={product.name}
             category={product.category}
             accentClass={product.accentClass}

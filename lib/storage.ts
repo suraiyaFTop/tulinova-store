@@ -32,6 +32,7 @@ export interface ArtProduct {
   badge: string;
   accentClass: string;
   image?: string;
+  fallbackImage?: string;
   size?: string;
   medium?: string;
   supportsFraming?: boolean;
@@ -47,14 +48,18 @@ export interface CartItem {
   price: number;
   quantity: number;
   framing?: FramingOption;
+  frameStyle?: string;
+  canvasSize?: string;
 }
 
 export function getCartItemKey(
-  item: Pick<CartItem, "productId" | "framing">
+  item: Pick<CartItem, "productId" | "framing" | "frameStyle" | "canvasSize">
 ): string {
-  return item.framing
-    ? `${item.productId}::${item.framing}`
-    : String(item.productId);
+  const parts = [String(item.productId)];
+  if (item.framing) parts.push(item.framing);
+  if (item.frameStyle) parts.push(item.frameStyle);
+  if (item.canvasSize) parts.push(item.canvasSize);
+  return parts.join("::");
 }
 
 export function getEffectiveUnitPrice(
@@ -295,7 +300,12 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     if (!def) return item;
     const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
     const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
-    const needsImage = Boolean(def.image && !item.image);
+    const needsImage = Boolean(
+      def.image &&
+        (!item.image ||
+          (item.image.endsWith(".svg") && !def.image.endsWith(".svg")))
+    );
+    const needsFallbackImage = Boolean(def.fallbackImage && !item.fallbackImage);
     const needsSize = Boolean(def.size && !item.size);
     const needsMedium = Boolean(def.medium && !item.medium);
     const needsSupportsFraming = Boolean(
@@ -308,6 +318,7 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
       needsPaintColor ||
       needsMixResult ||
       needsImage ||
+      needsFallbackImage ||
       needsSize ||
       needsMedium ||
       needsSupportsFraming ||
@@ -319,6 +330,7 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
         ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
         ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
         ...(needsImage ? { image: def.image } : {}),
+        ...(needsFallbackImage ? { fallbackImage: def.fallbackImage } : {}),
         ...(needsSize ? { size: def.size } : {}),
         ...(needsMedium ? { medium: def.medium } : {}),
         ...(needsSupportsFraming

@@ -11,6 +11,9 @@ import {
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
 import FramingSelector from "./FramingSelector";
 import ProductImage from "./ProductImage";
+import WallPreviewModal, {
+  type WallPreviewCartConfig,
+} from "./WallPreviewModal";
 import {
   ArtProduct,
   CART_STORAGE_KEY,
@@ -85,6 +88,7 @@ function ProductDetailInner({
 
   const [quantity, setQuantity] = useState(1);
   const [framing, setFraming] = useState<FramingOption>("Unframed");
+  const [isWallPreviewOpen, setIsWallPreviewOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -245,6 +249,49 @@ function ProductDetailInner({
     setQuantity(1);
   };
 
+  const handleAddFromWallPreview = (
+    itemProduct: ArtProduct,
+    config: WallPreviewCartConfig
+  ) => {
+    if (isOutOfStock || maxAddable <= 0) return;
+
+    const targetKey = getCartItemKey({
+      productId: itemProduct.id,
+      framing: config.framing,
+      frameStyle: config.frameStyle,
+      canvasSize: config.canvasSize,
+    });
+
+    setCart((prev) => {
+      const existing = prev.find((item) => getCartItemKey(item) === targetKey);
+      if (existing) {
+        const nextQty = Math.min(itemProduct.stock, existing.quantity + 1);
+        return prev.map((item) =>
+          getCartItemKey(item) === targetKey
+            ? { ...item, quantity: nextQty }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: itemProduct.id,
+          name: itemProduct.name,
+          category: itemProduct.category,
+          price: config.unitPrice,
+          quantity: 1,
+          framing: config.framing,
+          frameStyle: config.frameStyle,
+          canvasSize: config.canvasSize,
+        },
+      ];
+    });
+
+    showToast(
+      `Added ${itemProduct.name} (${config.frameStyle}, ${config.canvasSize}) to cart.`
+    );
+  };
+
   return (
     <div className="max-w-5xl mx-auto mt-4 space-y-10">
       {/* Navigation / Breadcrumb */}
@@ -283,7 +330,7 @@ function ProductDetailInner({
       {/* Main Product Layout */}
       <section className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         {/* Visual Preview / Product Image */}
-        <div className="md:col-span-6">
+        <div className="md:col-span-6 space-y-3">
           <div
             className={`rounded-2xl transition-all duration-300 ${
               product.supportsFraming && framing === "Framed"
@@ -293,6 +340,7 @@ function ProductDetailInner({
           >
             <ProductImage
               src={product.image}
+              fallbackSrc={product.fallbackImage}
               alt={product.name}
               category={product.category}
               accentClass={product.accentClass}
@@ -322,6 +370,30 @@ function ProductDetailInner({
               </div>
             </ProductImage>
           </div>
+
+          {(product.supportsFraming ||
+            product.category.toLowerCase().includes("painting")) && (
+            <button
+              type="button"
+              onClick={() => setIsWallPreviewOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#F472B6]/60 bg-pink-50 dark:bg-pink-950/30 px-4 py-3 text-sm font-bold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/55 transition-colors cursor-pointer"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Preview on Wall
+            </button>
+          )}
         </div>
 
         {/* Product Info & Purchase Controls */}
@@ -540,6 +612,7 @@ function ProductDetailInner({
                   <div>
                     <ProductImage
                       src={related.image}
+                      fallbackSrc={related.fallbackImage}
                       alt={related.name}
                       category={related.category}
                       accentClass={related.accentClass}
@@ -583,6 +656,16 @@ function ProductDetailInner({
             })}
           </div>
         </section>
+      )}
+
+      {isWallPreviewOpen && (
+        <WallPreviewModal
+          key={product.id}
+          product={product}
+          inCartQty={inCartQty}
+          onAddToCart={handleAddFromWallPreview}
+          onClose={() => setIsWallPreviewOpen(false)}
+        />
       )}
 
       {/* Floating Confirmation Toast */}

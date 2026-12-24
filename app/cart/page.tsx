@@ -427,7 +427,12 @@ export default function CartPage() {
                               : "bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-stone-300 border-stone-300 dark:border-neutral-700"
                           }`}
                         >
-                          {item.framing}
+                          {item.frameStyle || item.framing}
+                        </span>
+                      )}
+                      {item.canvasSize && (
+                        <span className="inline-block rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-800 px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-300">
+                          {item.canvasSize}
                         </span>
                       )}
                     </div>

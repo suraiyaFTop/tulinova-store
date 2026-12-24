@@ -7,6 +7,9 @@ import MixAndSaveTip from "./MixAndSaveTip";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
 import ProductImage from "./ProductImage";
 import ProductQuickViewModal from "./ProductQuickViewModal";
+import WallPreviewModal, {
+  type WallPreviewCartConfig,
+} from "./WallPreviewModal";
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
 import {
   MixSourceRecipe,
@@ -68,6 +71,8 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const [quickViewProduct, setQuickViewProduct] = useState<ArtProduct | null>(
     null
   );
+  const [wallPreviewProduct, setWallPreviewProduct] =
+    useState<ArtProduct | null>(null);
   const [mixSavingsPrompt, setMixSavingsPrompt] = useState<{
     product: ArtProduct;
     quantity: number;
@@ -130,6 +135,9 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       product: ArtProduct;
       quantity?: number;
       framing?: FramingOption;
+      frameStyle?: string;
+      canvasSize?: string;
+      unitPrice?: number;
     }[]
   ) => {
     const validItems = itemsToAdd.filter(
@@ -142,14 +150,24 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
     setCart((prev) => {
       const next = [...prev];
-      for (const { product, quantity = 1, framing } of validItems) {
+      for (const {
+        product,
+        quantity = 1,
+        framing,
+        frameStyle,
+        canvasSize,
+        unitPrice: overrideUnitPrice,
+      } of validItems) {
         const resolvedFraming = product.supportsFraming
           ? framing ?? "Unframed"
           : undefined;
-        const unitPrice = getEffectiveUnitPrice(product, resolvedFraming);
+        const unitPrice =
+          overrideUnitPrice ?? getEffectiveUnitPrice(product, resolvedFraming);
         const targetKey = getCartItemKey({
           productId: product.id,
           framing: resolvedFraming,
+          frameStyle,
+          canvasSize,
         });
         const totalInCart = next
           .filter((item) => item.productId === product.id)
@@ -174,6 +192,8 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             price: unitPrice,
             quantity: addQty,
             ...(resolvedFraming ? { framing: resolvedFraming } : {}),
+            ...(frameStyle ? { frameStyle } : {}),
+            ...(canvasSize ? { canvasSize } : {}),
           });
         }
       }
@@ -235,6 +255,23 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       1,
       product.supportsFraming ? "Unframed" : undefined
     );
+  };
+
+  const handleAddFromWallPreview = (
+    product: ArtProduct,
+    config: WallPreviewCartConfig
+  ) => {
+    addProductsToCart([
+      {
+        product,
+        quantity: 1,
+        framing: config.framing,
+        frameStyle: config.frameStyle,
+        canvasSize: config.canvasSize,
+        unitPrice: config.unitPrice,
+      },
+    ]);
+    setJustAddedId(product.id);
   };
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -372,6 +409,9 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
               Boolean(product.mixResultName) ||
               (lowerCategory.includes("paint") &&
                 !lowerCategory.includes("painting"));
+            const isPaintingArtwork =
+              Boolean(product.supportsFraming) ||
+              lowerCategory.includes("painting");
 
             return (
               <article
@@ -385,6 +425,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                   >
                     <ProductImage
                       src={product.image}
+                      fallbackSrc={product.fallbackImage}
                       alt={product.name}
                       category={product.category}
                       accentClass={product.accentClass}
@@ -485,6 +526,29 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                     </button>
                   </div>
 
+                  {isPaintingArtwork && (
+                    <button
+                      type="button"
+                      onClick={() => setWallPreviewProduct(product)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#F472B6]/55 bg-pink-50/75 dark:bg-pink-950/25 px-3 py-2 text-xs font-bold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/50 transition-colors cursor-pointer"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5"
+                      >
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      Preview on Wall
+                    </button>
+                  )}
+
                   {isPaintProduct && (
                     <MixAndSaveTip
                       paintColor={product.paintColor}
@@ -506,6 +570,16 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           getStockBadgeClass={getStockBadgeClass}
           onAddToCart={handleAddWithSavingsCheck}
           onClose={() => setQuickViewProduct(null)}
+        />
+      )}
+
+      {wallPreviewProduct && (
+        <WallPreviewModal
+          key={wallPreviewProduct.id}
+          product={wallPreviewProduct}
+          inCartQty={cartQtyById.get(wallPreviewProduct.id) ?? 0}
+          onAddToCart={handleAddFromWallPreview}
+          onClose={() => setWallPreviewProduct(null)}
         />
       )}
 

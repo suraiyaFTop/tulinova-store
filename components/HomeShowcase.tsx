@@ -6,6 +6,9 @@ import ColorMixingLab from "./ColorMixingLab";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
 import ProductImage from "./ProductImage";
 import ProductQuickViewModal from "./ProductQuickViewModal";
+import WallPreviewModal, {
+  type WallPreviewCartConfig,
+} from "./WallPreviewModal";
 import { DEFAULT_ART_PRODUCTS, FEATURED_PRODUCT_IDS } from "@/lib/catalog";
 import {
   MixSourceRecipe,
@@ -61,6 +64,8 @@ export default function HomeShowcase() {
   const [quickViewProduct, setQuickViewProduct] = useState<ArtProduct | null>(
     null
   );
+  const [wallPreviewProduct, setWallPreviewProduct] =
+    useState<ArtProduct | null>(null);
   const [mixSavingsPrompt, setMixSavingsPrompt] = useState<{
     product: ArtProduct;
     quantity: number;
@@ -119,6 +124,9 @@ export default function HomeShowcase() {
       product: ArtProduct;
       quantity?: number;
       framing?: FramingOption;
+      frameStyle?: string;
+      canvasSize?: string;
+      unitPrice?: number;
     }[]
   ) => {
     const validItems = itemsToAdd.filter(
@@ -131,14 +139,24 @@ export default function HomeShowcase() {
 
     setCart((prev) => {
       const next = [...prev];
-      for (const { product, quantity = 1, framing } of validItems) {
+      for (const {
+        product,
+        quantity = 1,
+        framing,
+        frameStyle,
+        canvasSize,
+        unitPrice: overrideUnitPrice,
+      } of validItems) {
         const resolvedFraming = product.supportsFraming
           ? framing ?? "Unframed"
           : undefined;
-        const unitPrice = getEffectiveUnitPrice(product, resolvedFraming);
+        const unitPrice =
+          overrideUnitPrice ?? getEffectiveUnitPrice(product, resolvedFraming);
         const targetKey = getCartItemKey({
           productId: product.id,
           framing: resolvedFraming,
+          frameStyle,
+          canvasSize,
         });
         const totalInCart = next
           .filter((item) => item.productId === product.id)
@@ -163,11 +181,30 @@ export default function HomeShowcase() {
             price: unitPrice,
             quantity: addQty,
             ...(resolvedFraming ? { framing: resolvedFraming } : {}),
+            ...(frameStyle ? { frameStyle } : {}),
+            ...(canvasSize ? { canvasSize } : {}),
           });
         }
       }
       return next;
     });
+  };
+
+  const handleAddFromWallPreview = (
+    product: ArtProduct,
+    config: WallPreviewCartConfig
+  ) => {
+    addProductsToCart([
+      {
+        product,
+        quantity: 1,
+        framing: config.framing,
+        frameStyle: config.frameStyle,
+        canvasSize: config.canvasSize,
+        unitPrice: config.unitPrice,
+      },
+    ]);
+    setJustAddedId(product.id);
   };
 
   const handleAddWithSavingsCheck = (
@@ -372,6 +409,7 @@ export default function HomeShowcase() {
                     >
                       <ProductImage
                         src={artwork.image}
+                        fallbackSrc={artwork.fallbackImage}
                         alt={artwork.name}
                         category={artwork.category}
                         accentClass={artwork.accentClass}
@@ -423,21 +461,43 @@ export default function HomeShowcase() {
                     </div>
                   </div>
 
-                  <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xl font-bold text-gray-900 dark:text-white">
-                        {formatBDT(artwork.price)}
-                      </p>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                        {inCartQty > 0 ? `${inCartQty} in cart` : "Unframed base"}
-                      </p>
+                  <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xl font-bold text-gray-900 dark:text-white">
+                          {formatBDT(artwork.price)}
+                        </p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                          {inCartQty > 0 ? `${inCartQty} in cart` : "Unframed base"}
+                        </p>
+                      </div>
+                      <Link
+                        href={`/shop/${artwork.id}`}
+                        className="rounded-lg border border-gray-300 dark:border-gray-700 px-3.5 py-2 text-xs font-semibold hover:border-[#DB2777] hover:text-[#DB2777] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors"
+                      >
+                        Select Frame &rarr;
+                      </Link>
                     </div>
-                    <Link
-                      href={`/shop/${artwork.id}`}
-                      className="rounded-lg border border-gray-300 dark:border-gray-700 px-3.5 py-2 text-xs font-semibold hover:border-[#DB2777] hover:text-[#DB2777] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => setWallPreviewProduct(artwork)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#F472B6]/55 bg-pink-50/75 dark:bg-pink-950/25 px-3 py-2 text-xs font-bold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/50 transition-colors cursor-pointer"
                     >
-                      Select Frame &rarr;
-                    </Link>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5"
+                      >
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      Preview on Wall
+                    </button>
                   </div>
                 </article>
               );
@@ -483,6 +543,16 @@ export default function HomeShowcase() {
           getStockBadgeClass={getStockBadgeClass}
           onAddToCart={handleAddWithSavingsCheck}
           onClose={() => setQuickViewProduct(null)}
+        />
+      )}
+
+      {wallPreviewProduct && (
+        <WallPreviewModal
+          key={wallPreviewProduct.id}
+          product={wallPreviewProduct}
+          inCartQty={cartQtyById.get(wallPreviewProduct.id) ?? 0}
+          onAddToCart={handleAddFromWallPreview}
+          onClose={() => setWallPreviewProduct(null)}
         />
       )}
 

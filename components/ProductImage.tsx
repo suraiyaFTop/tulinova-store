@@ -141,6 +141,7 @@ function PlaceholderIcon({ category }: { category: string }) {
 
 export default function ProductImage({
   src,
+  fallbackSrc,
   alt,
   category = "Art Supplies",
   accentClass = "bg-rose-500",
@@ -150,6 +151,7 @@ export default function ProductImage({
   children,
 }: {
   src?: string;
+  fallbackSrc?: string;
   alt: string;
   category?: string;
   accentClass?: string;
@@ -158,8 +160,14 @@ export default function ProductImage({
   loading?: "eager" | "lazy";
   children?: React.ReactNode;
 }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = Boolean(src) && failedSrc !== src;
+  const [failedSrcs, setFailedSrcs] = useState<string[]>([]);
+  const activeSrc =
+    src && !failedSrcs.includes(src)
+      ? src
+      : fallbackSrc && !failedSrcs.includes(fallbackSrc)
+        ? fallbackSrc
+        : null;
+  const showImage = Boolean(activeSrc);
 
   return (
     <div
@@ -167,12 +175,16 @@ export default function ProductImage({
         showImage ? "bg-[#f8f3ef] dark:bg-neutral-800" : accentClass
       } ${className}`}
     >
-      {showImage ? (
+      {showImage && activeSrc ? (
         <img
-          src={src}
+          src={activeSrc}
           alt={alt}
           loading={loading}
-          onError={() => setFailedSrc(src ?? null)}
+          onError={() =>
+            setFailedSrcs((prev) =>
+              prev.includes(activeSrc) ? prev : [...prev, activeSrc]
+            )
+          }
           className={`w-full h-full object-cover ${imgClassName}`}
         />
       ) : (
