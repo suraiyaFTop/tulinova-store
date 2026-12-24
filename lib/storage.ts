@@ -303,6 +303,7 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     const needsImage = Boolean(
       def.image &&
         (!item.image ||
+          item.image.endsWith(".jpg.jpeg") ||
           (item.image.endsWith(".svg") && !def.image.endsWith(".svg")))
     );
     const needsFallbackImage = Boolean(def.fallbackImage && !item.fallbackImage);
