@@ -314,11 +314,14 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     if (!def) return item;
     const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
     const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
+    const lowerItemImage = item.image?.toLowerCase() ?? "";
+    const lowerDefImage = def.image?.toLowerCase() ?? "";
     const needsImage = Boolean(
       def.image &&
-        (!item.image ||
-          item.image.endsWith(".jpg.jpeg") ||
-          (item.image.endsWith(".svg") && !def.image.endsWith(".svg")))
+        (!lowerItemImage ||
+          (lowerItemImage.endsWith(".jpg.jpeg") &&
+            !lowerDefImage.endsWith(".jpg.jpeg")) ||
+          (lowerItemImage.endsWith(".svg") && !lowerDefImage.endsWith(".svg")))
     );
     const needsFallbackImage = Boolean(def.fallbackImage && !item.fallbackImage);
     const needsSize = Boolean(def.size && !item.size);
