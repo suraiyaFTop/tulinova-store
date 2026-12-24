@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import OrderConfirmationModal from "@/components/OrderConfirmationModal";
 import {
   ART_REQUESTS_STORAGE_KEY,
@@ -56,6 +56,13 @@ const REQUEST_CATEGORIES = [
   "Custom Commission",
 ];
 
+interface TimelineStep {
+  key: string;
+  label: string;
+  subtitle: string;
+  icon: ReactNode;
+}
+
 function getOrderBadgeClass(status: OrderStatus): string {
   switch (status) {
     case "Pending":
@@ -82,6 +89,477 @@ function getRequestBadgeClass(status: RequestStatus): string {
   }
 }
 
+function formatOrderDate(createdAt: string): string {
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return createdAt;
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatOrderDateTime(createdAt: string): string {
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return createdAt;
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function addBusinessDays(start: Date, businessDays: number): Date {
+  const result = new Date(start.getTime());
+  let added = 0;
+  while (added < businessDays) {
+    result.setDate(result.getDate() + 1);
+    const day = result.getDay();
+    // Skip Friday (5) and Saturday (6) weekend in Bangladesh
+    if (day !== 5 && day !== 6) {
+      added += 1;
+    }
+  }
+  return result;
+}
+
+function getDeliveryEstimate(order: Pick<StoreOrder, "createdAt" | "address" | "status">): {
+  windowLabel: string;
+  shortLabel: string;
+  regionLabel: string;
+} {
+  const isDhaka = (order.address ?? "").toLowerCase().includes("dhaka");
+  const minDays = isDhaka ? 2 : 4;
+  const maxDays = isDhaka ? 3 : 6;
+  const regionLabel = isDhaka
+    ? "Inside Dhaka (2–3 business days)"
+    : "Outside Dhaka (4–6 business days)";
+
+  if (order.status === "Delivered") {
+    return {
+      windowLabel: "Delivered",
+      shortLabel: "Completed",
+      regionLabel: isDhaka ? "Delivered in Dhaka" : "Delivered nationwide",
+    };
+  }
+
+  const parsed = new Date(order.createdAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      windowLabel: `${minDays}–${maxDays} business days`,
+      shortLabel: `${minDays}–${maxDays} days`,
+      regionLabel,
+    };
+  }
+
+  const minDate = addBusinessDays(parsed, minDays);
+  const maxDate = addBusinessDays(parsed, maxDays);
+  const sameYear = minDate.getFullYear() === maxDate.getFullYear();
+  const sameMonth = sameYear && minDate.getMonth() === maxDate.getMonth();
+
+  const minStr = minDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+  const maxStr = maxDate.toLocaleDateString("en-US", {
+    ...(sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" }),
+    year: "numeric",
+  });
+  const shortMax = maxDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+
+  return {
+    windowLabel: `${minStr} – ${maxStr}`,
+    shortLabel: `Est. ${shortMax}`,
+    regionLabel,
+  };
+}
+
+function getTimelineProgress(
+  order: StoreOrder,
+  paymentStatus: PaymentStatus
+): {
+  activeIndex: number;
+  isDelivered: boolean;
+  steps: TimelineStep[];
+} {
+  const isPaid = paymentStatus === "Paid" || paymentStatus === "Paid (Demo)";
+  const isDelivered = order.status === "Delivered";
+
+  let activeIndex: number;
+  switch (order.status) {
+    case "Delivered":
+      activeIndex = 4;
+      break;
+    case "Shipped":
+      activeIndex = 3;
+      break;
+    case "Processing":
+      activeIndex = 2;
+      break;
+    case "Pending":
+    default:
+      activeIndex = isPaid ? 2 : 1;
+      break;
+  }
+
+  const paymentSubtitle = isPaid
+    ? paymentStatus
+    : paymentStatus === "Unpaid (COD)"
+      ? order.status === "Pending"
+        ? "Pay on delivery"
+        : "COD confirmed"
+      : order.status === "Pending"
+        ? "Awaiting check"
+        : "Verified";
+
+  const estimate = getDeliveryEstimate(order);
+
+  const steps: TimelineStep[] = [
+    {
+      key: "placed",
+      label: "Order Placed",
+      subtitle: formatOrderDate(order.createdAt),
+      icon: (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+          <path d="M3 6h18" />
+          <path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      ),
+    },
+    {
+      key: "payment",
+      label: "Payment Verified",
+      subtitle: paymentSubtitle,
+      icon: (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      ),
+    },
+    {
+      key: "packing",
+      label: "Packing",
+      subtitle:
+        activeIndex > 2
+          ? "Packed"
+          : activeIndex === 2
+            ? "Preparing items"
+            : "Upcoming",
+      icon: (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="m7.5 4.27 9 5.15" />
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5" />
+          <path d="M12 22V12" />
+        </svg>
+      ),
+    },
+    {
+      key: "delivery",
+      label: "Out for Delivery",
+      subtitle:
+        activeIndex > 3
+          ? "Dispatched"
+          : activeIndex === 3
+            ? "On the way"
+            : "Upcoming",
+      icon: (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+          <path d="M15 18H9" />
+          <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+          <circle cx="17" cy="18" r="2" />
+          <circle cx="7" cy="18" r="2" />
+        </svg>
+      ),
+    },
+    {
+      key: "delivered",
+      label: "Delivered",
+      subtitle: isDelivered ? "Completed" : estimate.shortLabel,
+      icon: (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+        >
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      ),
+    },
+  ];
+
+  return { activeIndex, isDelivered, steps };
+}
+
+function matchesOrderLookup(order: StoreOrder, rawQuery: string): boolean {
+  const query = rawQuery.trim();
+  if (!query) return true;
+
+  const qLower = query.toLowerCase();
+  const qCompact = qLower.replace(/[\s-]/g, "");
+  const qDigits = query.replace(/\D/g, "");
+
+  const orderNumLower = order.orderNumber.toLowerCase();
+  const orderNumCompact = orderNumLower.replace(/[\s-]/g, "");
+
+  if (orderNumLower.includes(qLower) || orderNumCompact.includes(qCompact)) {
+    return true;
+  }
+
+  if (qCompact.length >= 3 && String(order.id).includes(qCompact)) {
+    return true;
+  }
+
+  if (qDigits.length >= 3) {
+    const phoneDigits = (order.phone ?? "").replace(/\D/g, "");
+    const senderDigits = (order.senderMobile ?? "").replace(/\D/g, "");
+    if (
+      (phoneDigits && phoneDigits.includes(qDigits)) ||
+      (senderDigits && senderDigits.includes(qDigits))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      className="h-4 w-4"
+    >
+      <path
+        fillRule="evenodd"
+        d="M16.704 5.29a1 1 0 010 1.42l-7.2 7.2a1 1 0 01-1.415 0l-3.6-3.6a1 1 0 111.414-1.42l2.893 2.894 6.493-6.494a1 1 0 011.415 0z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+function OrderStatusTimeline({
+  order,
+  paymentStatus,
+}: {
+  order: StoreOrder;
+  paymentStatus: PaymentStatus;
+}) {
+  const { activeIndex, isDelivered, steps } = getTimelineProgress(
+    order,
+    paymentStatus
+  );
+  const progressPercent = (activeIndex / (steps.length - 1)) * 100;
+
+  return (
+    <div className="rounded-xl border border-[#F472B6]/25 dark:border-[#EC4899]/25 bg-pink-50/40 dark:bg-neutral-950/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#BE185D] dark:text-[#F472B6]">
+          Order Progress
+        </p>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${
+              isDelivered
+                ? "bg-emerald-500"
+                : "bg-[#EC4899] animate-pulse"
+            }`}
+          />
+          {isDelivered
+            ? "Delivered"
+            : `Current step: ${steps[activeIndex].label}`}
+        </span>
+      </div>
+
+      {/* Desktop / Tablet horizontal timeline */}
+      <div className="hidden sm:block relative">
+        <div
+          aria-hidden="true"
+          className="absolute top-[18px] left-[10%] right-[10%] h-1 rounded-full bg-gray-200 dark:bg-neutral-800"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#DB2777] via-[#EC4899] to-[#F472B6] transition-all duration-500"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+
+        <ol
+          aria-label="Order tracking timeline"
+          className="relative grid grid-cols-5 gap-2"
+        >
+          {steps.map((step, index) => {
+            const isCompleted = isDelivered || index < activeIndex;
+            const isActive = !isDelivered && index === activeIndex;
+
+            return (
+              <li
+                key={step.key}
+                aria-current={isActive ? "step" : undefined}
+                className="flex flex-col items-center text-center"
+              >
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-all ${
+                    isCompleted
+                      ? "bg-[#EC4899] text-white shadow-sm shadow-pink-500/25"
+                      : isActive
+                        ? "bg-white dark:bg-neutral-900 border-2 border-[#EC4899] text-[#DB2777] dark:text-[#F472B6] ring-4 ring-pink-100 dark:ring-pink-950/70"
+                        : "bg-gray-100 dark:bg-neutral-800 border border-gray-300 dark:border-neutral-700 text-gray-400 dark:text-gray-500"
+                  }`}
+                >
+                  {isCompleted ? <CheckIcon /> : step.icon}
+                </span>
+
+                <span
+                  className={`mt-2.5 text-xs font-bold leading-tight ${
+                    isCompleted || isActive
+                      ? "text-gray-900 dark:text-white"
+                      : "text-gray-400 dark:text-gray-500"
+                  } ${isActive ? "text-[#BE185D] dark:text-[#F9A8D4]" : ""}`}
+                >
+                  {step.label}
+                </span>
+                <span
+                  className={`mt-0.5 text-[11px] leading-tight ${
+                    isCompleted || isActive
+                      ? "text-gray-600 dark:text-gray-400"
+                      : "text-gray-400 dark:text-gray-600"
+                  }`}
+                >
+                  {step.subtitle}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {/* Mobile vertical timeline */}
+      <ol aria-label="Order tracking timeline" className="sm:hidden space-y-0">
+        {steps.map((step, index) => {
+          const isCompleted = isDelivered || index < activeIndex;
+          const isActive = !isDelivered && index === activeIndex;
+          const isLast = index === steps.length - 1;
+          const connectorFilled = isDelivered || index < activeIndex;
+
+          return (
+            <li
+              key={step.key}
+              aria-current={isActive ? "step" : undefined}
+              className="relative flex items-start gap-3 pb-4 last:pb-0"
+            >
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-8 left-[15px] bottom-0 w-0.5 ${
+                    connectorFilled
+                      ? "bg-[#EC4899]"
+                      : "bg-gray-200 dark:bg-neutral-800"
+                  }`}
+                />
+              )}
+
+              <span
+                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                  isCompleted
+                    ? "bg-[#EC4899] text-white shadow-sm shadow-pink-500/25"
+                    : isActive
+                      ? "bg-white dark:bg-neutral-900 border-2 border-[#EC4899] text-[#DB2777] dark:text-[#F472B6] ring-4 ring-pink-100 dark:ring-pink-950/70"
+                      : "bg-gray-100 dark:bg-neutral-800 border border-gray-300 dark:border-neutral-700 text-gray-400 dark:text-gray-500"
+                }`}
+              >
+                {isCompleted ? <CheckIcon /> : step.icon}
+              </span>
+
+              <div className="pt-0.5 min-w-0">
+                <p
+                  className={`text-sm font-bold leading-tight ${
+                    isActive
+                      ? "text-[#BE185D] dark:text-[#F9A8D4]"
+                      : isCompleted
+                        ? "text-gray-900 dark:text-white"
+                        : "text-gray-400 dark:text-gray-500"
+                  }`}
+                >
+                  {step.label}
+                  {isActive && (
+                    <span className="ml-2 inline-block rounded-full bg-pink-100 dark:bg-pink-950/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#BE185D] dark:text-[#F9A8D4]">
+                      Active
+                    </span>
+                  )}
+                </p>
+                <p
+                  className={`mt-0.5 text-xs ${
+                    isCompleted || isActive
+                      ? "text-gray-600 dark:text-gray-400"
+                      : "text-gray-400 dark:text-gray-600"
+                  }`}
+                >
+                  {step.subtitle}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export default function OrdersTracker() {
   const [orders, setOrders] = useLocalStorageState<StoreOrder[]>(
     ORDERS_STORAGE_KEY,
@@ -96,19 +574,28 @@ export default function OrdersTracker() {
     null
   );
 
+  // Order lookup / search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const trimmedSearch = searchQuery.trim();
+  const isSearching = trimmedSearch.length > 0;
+
   const userRole = currentUser ? normalizeUserRole(currentUser.role) : null;
   const canManageOrders =
     userRole === "admin" || userRole === "inventory_manager";
   const canDeleteOrders = userRole === "admin";
   const normalizedUserEmail = currentUser?.email.trim().toLowerCase() ?? "";
 
-  const visibleOrders = !currentUser
+  const accountOrders = !currentUser
     ? EMPTY_ORDERS
     : canManageOrders
       ? orders
       : orders.filter(
           (order) => order.email.trim().toLowerCase() === normalizedUserEmail
         );
+
+  const visibleOrders = isSearching
+    ? orders.filter((order) => matchesOrderLookup(order, trimmedSearch))
+    : accountOrders;
 
   // Order inline editing state
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
@@ -167,6 +654,11 @@ export default function OrdersTracker() {
     if (!canDeleteOrders) return;
     setOrders((prev) => prev.filter((order) => order.id !== orderId));
     if (editingOrderId === orderId) setEditingOrderId(null);
+  };
+
+  const handleTrackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchQuery((prev) => prev.trim());
   };
 
   const handleAddRequest = (e: React.FormEvent) => {
@@ -232,7 +724,7 @@ export default function OrdersTracker() {
             <h1 className="text-3xl font-bold">
               {canManageOrders
                 ? "Orders Management & Custom Art Requests"
-                : "My Orders & Custom Art Requests"}
+                : "Order Tracking & Custom Art Requests"}
             </h1>
             {userRole && (
               <span
@@ -246,8 +738,8 @@ export default function OrdersTracker() {
           </div>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
             {canManageOrders
-              ? "View all customer orders, update order statuses, and track custom art requests."
-              : "Track your store orders and request custom art supplies or commissions."}
+              ? "Search and manage all customer orders, update fulfillment steps, and track custom art requests."
+              : "Track any TuliNova order by Order ID or phone number, and submit custom art requests."}
           </p>
         </div>
         <Link
@@ -258,23 +750,122 @@ export default function OrdersTracker() {
         </Link>
       </div>
 
-      {/* Section 1: Store Orders */}
+      {/* Section 1: Track Your Order Search / Lookup Bar */}
+      <section className="rounded-2xl border border-[#F472B6]/40 dark:border-[#EC4899]/35 bg-gradient-to-br from-pink-50 via-white to-rose-50/60 dark:from-neutral-900 dark:via-neutral-900 dark:to-pink-950/25 p-5 sm:p-6 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EC4899] text-white"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
+              Track Your Order
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+              Enter your <strong>Order ID</strong> (e.g.{" "}
+              <span className="font-mono font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                TN-1001
+              </span>
+              ) or <strong>Phone Number</strong> (e.g.{" "}
+              <span className="font-mono font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                01711-234567
+              </span>
+              ) to see live delivery progress.
+            </p>
+          </div>
+          {isSearching && (
+            <span className="inline-flex items-center rounded-full border border-[#F472B6]/45 bg-white dark:bg-neutral-950 px-3 py-1 text-xs font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+              {visibleOrders.length}{" "}
+              {visibleOrders.length === 1 ? "match" : "matches"} found
+            </span>
+          )}
+        </div>
+
+        <form
+          onSubmit={handleTrackSubmit}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by Order ID (e.g. TN-1002) or Phone Number..."
+              aria-label="Track your order by Order ID or phone number"
+              className="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-950 px-4 py-2.5 pr-10 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-[#EC4899] focus:outline-none focus:ring-2 focus:ring-[#EC4899]/25"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search query"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-neutral-800 dark:hover:text-gray-200 cursor-pointer"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="flex-1 sm:flex-none rounded-xl bg-gradient-to-r from-[#DB2777] to-[#EC4899] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity cursor-pointer"
+            >
+              Track Order
+            </button>
+            {isSearching && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      {/* Section 2: Store Orders */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-bold">
-            {canManageOrders
-              ? `All Orders (${visibleOrders.length})`
-              : `My Orders (${visibleOrders.length})`}
+            {isSearching
+              ? `Search Results (${visibleOrders.length})`
+              : canManageOrders
+                ? `All Orders (${visibleOrders.length})`
+                : `My Orders (${visibleOrders.length})`}
           </h2>
           <Link href="/cart" className="text-sm font-semibold underline">
             Go to Cart &rarr;
           </Link>
         </div>
 
-        {!currentUser ? (
+        {!currentUser && !isSearching ? (
           <div className="rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-neutral-900 p-6 text-center space-y-3">
             <p className="text-gray-700 dark:text-gray-300 font-medium">
-              Please log in to view your orders.
+              Use the <strong>Track Your Order</strong> bar above to look up an
+              order instantly, or log in to view all orders linked to your
+              account.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Link
@@ -292,12 +883,31 @@ export default function OrdersTracker() {
             </div>
           </div>
         ) : visibleOrders.length === 0 ? (
-          <div className="rounded-lg border border-gray-300 dark:border-gray-700 p-6 text-center text-gray-500 dark:text-gray-400">
-            {canManageOrders ? (
+          <div className="rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50/70 dark:bg-neutral-900/60 p-6 text-center text-gray-500 dark:text-gray-400 space-y-3">
+            {isSearching ? (
+              <>
+                <p>
+                  No orders matched{" "}
+                  <strong className="text-gray-900 dark:text-white font-mono">
+                    &ldquo;{trimmedSearch}&rdquo;
+                  </strong>
+                  . Check the Order ID (e.g.{" "}
+                  <span className="font-mono">TN-1001</span>) or enter at least
+                  3 digits of the phone number used at checkout.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="rounded-lg border border-[#F472B6]/60 px-4 py-1.5 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer"
+                >
+                  Clear Search
+                </button>
+              </>
+            ) : canManageOrders ? (
               "No orders placed yet."
             ) : (
               <>
-                No orders found for <strong>{currentUser.email}</strong> yet.
+                No orders found for <strong>{currentUser?.email}</strong> yet.
                 Add items from the{" "}
                 <Link href="/shop" className="underline font-semibold">
                   Shop Catalog
@@ -311,19 +921,22 @@ export default function OrdersTracker() {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {visibleOrders.map((order) => {
               const isEditing = canManageOrders && editingOrderId === order.id;
               const paymentStatus = inferPaymentStatus(order);
+              const estimate = getDeliveryEstimate(order);
+
               return (
                 <article
                   key={order.id}
-                  className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-4"
+                  className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-5 sm:p-6 shadow-sm space-y-5"
                 >
+                  {/* Header: Order Number, Status, Customer, Total */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-lg font-mono">
+                        <h3 className="font-bold text-lg font-mono text-gray-900 dark:text-white">
                           {order.orderNumber}
                         </h3>
                         <span
@@ -333,76 +946,133 @@ export default function OrdersTracker() {
                         >
                           {order.status}
                         </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getPaymentStatusBadgeClass(
+                            paymentStatus
+                          )}`}
+                        >
+                          {paymentStatus}
+                        </span>
                       </div>
                       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                         {order.customerName} ({order.email})
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                         {order.phone && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300">
-                            <span className="font-semibold">Phone:</span>{" "}
-                            <span className="font-mono">{order.phone}</span>
+                          <span className="ml-2 font-mono text-xs text-gray-500 dark:text-gray-400">
+                            &bull; {order.phone}
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 rounded-md border border-[#F472B6]/40 bg-pink-50 dark:bg-pink-950/30 px-2 py-0.5 text-[#BE185D] dark:text-[#F9A8D4] font-medium">
-                          {order.paymentMethod}
-                        </span>
+                      </p>
+                    </div>
+
+                    <div className="text-left sm:text-right">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Order Total
+                      </p>
+                      <p className="text-xl font-extrabold text-[#DB2777] dark:text-[#F472B6]">
+                        {formatBDT(order.total)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Visual 5-Step Status Timeline */}
+                  <OrderStatusTimeline
+                    order={order}
+                    paymentStatus={paymentStatus}
+                  />
+
+                  {/* Order Details & Delivery Estimate Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-950 p-3 space-y-1">
+                      <p className="font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Order Date
+                      </p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                        {formatOrderDateTime(order.createdAt)}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-neutral-950 p-3 space-y-1">
+                      <p className="font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Payment
+                      </p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white leading-snug">
+                        {order.paymentMethod}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${getPaymentStatusBadgeClass(
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getPaymentStatusBadgeClass(
                             paymentStatus
                           )}`}
                         >
                           {paymentStatus}
                         </span>
                         {order.cardLast4 && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300 font-mono">
+                          <span className="font-mono text-[11px] text-gray-600 dark:text-gray-400">
                             &bull;&bull;&bull;&bull; {order.cardLast4}
                           </span>
                         )}
                         {order.senderMobile && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-neutral-950 px-2 py-0.5 text-gray-700 dark:text-gray-300">
-                            <span className="font-semibold">Sender:</span>{" "}
-                            <span className="font-mono">
-                              {order.senderMobile}
-                            </span>
-                          </span>
-                        )}
-                        {order.transactionId && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-[#F472B6]/45 bg-pink-100/70 dark:bg-pink-950/45 px-2 py-0.5 text-[#BE185D] dark:text-[#F9A8D4]">
-                            <span className="font-semibold">TrxID:</span>{" "}
-                            <span className="font-mono font-bold">
-                              {order.transactionId}
-                            </span>
-                          </span>
-                        )}
-                        {order.promoCode && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 text-green-700 dark:text-green-300 font-semibold">
-                            Promo: {order.promoCode}
-                            {order.discount && order.discount > 0
-                              ? ` (-${formatBDT(order.discount)})`
-                              : ""}
+                          <span className="font-mono text-[11px] text-gray-600 dark:text-gray-400">
+                            From: {order.senderMobile}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <p className="text-lg font-bold">
-                        {formatBDT(order.total)}
+                    {order.transactionId && (
+                      <div className="rounded-xl border border-[#F472B6]/40 dark:border-[#EC4899]/35 bg-pink-50/70 dark:bg-pink-950/25 p-3 space-y-1">
+                        <p className="font-bold uppercase tracking-wider text-[#BE185D] dark:text-[#F472B6]">
+                          Transaction ID
+                        </p>
+                        <p className="text-sm font-mono font-bold text-[#9D174D] dark:text-[#F9A8D4] break-all">
+                          {order.transactionId}
+                        </p>
+                        <p className="text-[11px] text-[#BE185D]/80 dark:text-[#F9A8D4]/75">
+                          Reference code
+                        </p>
+                      </div>
+                    )}
+
+                    <div
+                      className={`rounded-xl border p-3 space-y-1 ${
+                        order.status === "Delivered"
+                          ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/25"
+                          : "border-[#F472B6]/35 dark:border-[#EC4899]/30 bg-pink-50/50 dark:bg-pink-950/20"
+                      } ${!order.transactionId ? "lg:col-span-2" : ""}`}
+                    >
+                      <p
+                        className={`font-bold uppercase tracking-wider ${
+                          order.status === "Delivered"
+                            ? "text-emerald-700 dark:text-emerald-300"
+                            : "text-[#BE185D] dark:text-[#F472B6]"
+                        }`}
+                      >
+                        {order.status === "Delivered"
+                          ? "Delivery Status"
+                          : "Estimated Delivery"}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {(() => {
-                          const d = new Date(order.createdAt);
-                          return Number.isNaN(d.getTime())
-                            ? order.createdAt
-                            : d.toLocaleDateString();
-                        })()}
+                      <p className="text-sm font-bold text-gray-900 dark:text-white">
+                        {estimate.windowLabel}
+                      </p>
+                      <p className="text-[11px] text-gray-600 dark:text-gray-400">
+                        {estimate.regionLabel}
                       </p>
                     </div>
                   </div>
 
+                  {order.promoCode && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-2.5 py-1 text-green-700 dark:text-green-300 font-semibold">
+                        Promo Applied: {order.promoCode}
+                        {order.discount && order.discount > 0
+                          ? ` (-${formatBDT(order.discount)})`
+                          : ""}
+                      </span>
+                    </div>
+                  )}
+
                   {/* Ordered Items */}
-                  <ul className="rounded bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-gray-800 p-3 text-sm space-y-1">
+                  <ul className="rounded-xl bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-gray-800 p-3.5 text-sm space-y-1.5">
                     {order.items.map((item) => (
                       <li
                         key={getCartItemKey(item)}
@@ -516,7 +1186,10 @@ export default function OrdersTracker() {
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3 text-sm pt-1">
                       <div className="text-gray-600 dark:text-gray-400">
-                        <span>Ship to: {order.address}</span>
+                        <span className="font-semibold text-gray-700 dark:text-gray-300">
+                          Ship to:
+                        </span>{" "}
+                        {order.address}
                         {order.notes && (
                           <span className="ml-2 italic">
                             ({order.notes})
@@ -527,7 +1200,7 @@ export default function OrdersTracker() {
                         <button
                           type="button"
                           onClick={() => setInvoiceOrder(order)}
-                          className="rounded border border-[#F472B6]/60 px-3 py-1 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer"
+                          className="rounded-lg border border-[#F472B6]/60 px-3.5 py-1.5 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer"
                         >
                           Invoice
                         </button>
@@ -535,7 +1208,7 @@ export default function OrdersTracker() {
                           <button
                             type="button"
                             onClick={() => startEditOrder(order)}
-                            className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 cursor-pointer"
+                            className="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 cursor-pointer"
                           >
                             Edit Status
                           </button>
@@ -544,7 +1217,7 @@ export default function OrdersTracker() {
                           <button
                             type="button"
                             onClick={() => deleteOrder(order.id)}
-                            className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 cursor-pointer"
+                            className="bg-red-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-red-700 cursor-pointer"
                           >
                             Delete
                           </button>
@@ -559,7 +1232,7 @@ export default function OrdersTracker() {
         )}
       </section>
 
-      {/* Section 2: Custom Art Requests */}
+      {/* Section 3: Custom Art Requests */}
       <section className="space-y-4">
         <h2 className="text-2xl font-bold">
           Custom Art Requests ({requests.length})
