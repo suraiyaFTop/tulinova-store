@@ -1,10 +1,13 @@
 import Link from "next/link";
 import ArtGuideColorLab from "@/components/ArtGuideColorLab";
+import PaletteExtractor from "@/components/PaletteExtractor";
+import PaintCalculator from "@/components/PaintCalculator";
+import BackToTop from "@/components/BackToTop";
 
 export const metadata = {
   title: "Art Guide | TuliNova",
   description:
-    "Interactive Color Mixing Lab and beginner-friendly guides for color theory, brushes, canvases, acrylics vs watercolor, and Arabic calligraphy.",
+    "Interactive Color Mixing Lab, Palette Extractor, Paint Calculator, and beginner-friendly guides for color theory, brushes, canvases, acrylics vs watercolor, and Arabic calligraphy.",
 };
 
 const MINI_GUIDES = [
@@ -86,9 +89,9 @@ export default function ArtGuidePage() {
           Art Guide
         </h1>
         <p className="max-w-2xl text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed">
-          Experiment with pigment blends in our interactive Color Mixing Lab and
-          explore quick, beginner-friendly studio guides to pick the right
-          paints, brushes, canvases, and calligraphy supplies.
+          Experiment with pigment blends in our interactive Color Mixing Lab,
+          extract palettes from photos, calculate paint coverage, and explore
+          beginner-friendly studio guides.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <a
@@ -96,6 +99,18 @@ export default function ArtGuidePage() {
             className="rounded-xl bg-gray-900 dark:bg-white px-5 py-2.5 text-sm font-semibold text-white dark:text-gray-900 hover:bg-[#DB2777] dark:hover:bg-[#F472B6] hover:text-white transition-colors"
           >
             Jump to Mixing Lab
+          </a>
+          <a
+            href="#palette-extractor"
+            className="rounded-xl border border-[#f472b6]/60 bg-white/80 dark:bg-neutral-900/70 px-5 py-2.5 text-sm font-semibold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
+          >
+            Palette Extractor
+          </a>
+          <a
+            href="#paint-calculator"
+            className="rounded-xl border border-[#f472b6]/60 bg-white/80 dark:bg-neutral-900/70 px-5 py-2.5 text-sm font-semibold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
+          >
+            Paint Calculator
           </a>
           <a
             href="#mini-guides"
@@ -130,6 +145,16 @@ export default function ArtGuidePage() {
         </div>
 
         <ArtGuideColorLab />
+      </section>
+
+      {/* Photo to Color Palette Extractor */}
+      <section id="palette-extractor" className="scroll-mt-8 space-y-4">
+        <PaletteExtractor />
+      </section>
+
+      {/* Paint Coverage & Cost Calculator */}
+      <section id="paint-calculator" className="scroll-mt-8 space-y-4">
+        <PaintCalculator />
       </section>
 
       {/* Beginner-Friendly Mini Guides */}
@@ -196,6 +221,8 @@ export default function ArtGuidePage() {
           ))}
         </div>
       </section>
+
+      <BackToTop />
     </div>
   );
 }
