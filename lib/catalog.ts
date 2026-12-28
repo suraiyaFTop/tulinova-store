@@ -107,6 +107,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Soft synthetic Taklon rounds, washes, and liners in a roll-up travel pouch for watercolor & gouache.",
     badge: "Under ৳500",
     accentClass: "bg-indigo-600",
+    image: "/images/watercolor-brush-kit.jpg",
   },
   {
     id: 104,
@@ -132,6 +133,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Creamy, high-pigment oil pastels for expressive blending, layering, and textured paper studies.",
     badge: "Artist Choice",
     accentClass: "bg-amber-600",
+    image: "/images/oil-pastel-box.jpg",
   },
   {
     id: 106,
@@ -157,6 +159,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Stainless steel palette knives paired with wide hog-bristle flat brushes for impasto strokes.",
     badge: "Value Kit",
     accentClass: "bg-blue-600",
+    image: "/images/palette-knife-flat-brush-set.jpg",
   },
   {
     id: 108,
@@ -266,6 +269,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Opaque titanium white acrylic—essential tinting medium to create pink, sky blue, mint green, and neutral grey.",
     badge: "Tint Base",
     accentClass: "bg-slate-600",
+    image: "/images/titanium-white-acrylic.jpg",
     paintColor: "White",
   },
   {
@@ -279,6 +283,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
       "Matte mars black heavy-body acrylic—mix with white for clean studio greys or red for deep maroon shades.",
     badge: "Shade Base",
     accentClass: "bg-neutral-800",
+    image: "/images/mars-black-acrylic.jpg",
     paintColor: "Black",
   },
   {

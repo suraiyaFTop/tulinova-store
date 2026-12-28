@@ -315,8 +315,8 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     if (!def) return item;
     const needsPaintColor = Boolean(def.paintColor && !item.paintColor);
     const needsMixResult = Boolean(def.mixResultName && !item.mixResultName);
-    const lowerItemImage = item.image?.toLowerCase() ?? "";
-    const lowerDefImage = def.image?.toLowerCase() ?? "";
+    const lowerItemImage = item.image?.trim().toLowerCase() ?? "";
+    const lowerDefImage = def.image?.trim().toLowerCase() ?? "";
     const needsImage = Boolean(
       def.image &&
         (!lowerItemImage ||
@@ -324,8 +324,10 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
             !lowerDefImage.endsWith(".jpg.jpeg")) ||
           (lowerItemImage.endsWith(".svg") && !lowerDefImage.endsWith(".svg")))
     );
-    const lowerItemWallPreview = item.wallPreviewImage?.toLowerCase() ?? "";
-    const lowerDefWallPreview = def.wallPreviewImage?.toLowerCase() ?? "";
+    const lowerItemWallPreview =
+      item.wallPreviewImage?.trim().toLowerCase() ?? "";
+    const lowerDefWallPreview =
+      def.wallPreviewImage?.trim().toLowerCase() ?? "";
     const needsWallPreviewImage = Boolean(
       def.wallPreviewImage &&
         (!lowerItemWallPreview ||
@@ -335,6 +337,13 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
             !lowerDefWallPreview.endsWith(".svg")))
     );
     const needsFallbackImage = Boolean(def.fallbackImage && !item.fallbackImage);
+    const lowerItemFallback = item.fallbackImage?.trim().toLowerCase() ?? "";
+    const shouldClearStaleFallback = Boolean(
+      def.image &&
+        !def.fallbackImage &&
+        (lowerItemFallback.endsWith(".svg") ||
+          lowerItemFallback.endsWith(".jpg.jpeg"))
+    );
     const needsSize = Boolean(def.size && !item.size);
     const needsMedium = Boolean(def.medium && !item.medium);
     const needsSupportsFraming = Boolean(
@@ -349,13 +358,14 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
       needsImage ||
       needsWallPreviewImage ||
       needsFallbackImage ||
+      shouldClearStaleFallback ||
       needsSize ||
       needsMedium ||
       needsSupportsFraming ||
       needsFramePrice
     ) {
       changed = true;
-      return {
+      const next: ArtProduct = {
         ...item,
         ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
         ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
@@ -371,6 +381,10 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
           : {}),
         ...(needsFramePrice ? { framePrice: def.framePrice } : {}),
       };
+      if (shouldClearStaleFallback) {
+        delete next.fallbackImage;
+      }
+      return next;
     }
     return item;
   });
