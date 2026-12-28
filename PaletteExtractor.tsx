@@ -297,7 +297,11 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export default function PaletteExtractor() {
+export default function PaletteExtractor({
+  showHeader = true,
+}: {
+  showHeader?: boolean;
+}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -430,60 +434,70 @@ export default function PaletteExtractor() {
   return (
     <section className="rounded-2xl border border-[#F472B6]/40 dark:border-[#EC4899]/35 bg-white dark:bg-neutral-900 p-5 sm:p-7 shadow-sm space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F472B6]/45 dark:border-[#EC4899]/40 bg-pink-50 dark:bg-pink-950/40 px-3 py-0.5 text-xs font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-3.5 w-3.5"
-            >
-              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-            </svg>
-            Studio Color Tool &bull; HTML5 Canvas
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Photo to Color Palette Extractor
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl">
-            Upload any reference photo to extract its top 5 dominant hex colors
-            directly in your browser—no uploads, no external APIs. Click any
-            swatch code to copy it for your artwork.
-          </p>
-        </div>
+      {(showHeader || palette.length > 0) && (
+        <div
+          className={`flex flex-wrap items-start gap-3 ${
+            showHeader ? "justify-between" : "justify-end"
+          }`}
+        >
+          {showHeader && (
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F472B6]/45 dark:border-[#EC4899]/40 bg-pink-50 dark:bg-pink-950/40 px-3 py-0.5 text-xs font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3.5 w-3.5"
+                >
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                </svg>
+                Studio Color Tool &bull; HTML5 Canvas
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+                Photo to Color Palette Extractor
+              </h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl">
+                Upload any reference photo to extract its top 5 dominant hex
+                colors directly in your browser—no uploads, no external APIs.
+                Click any swatch code to copy it for your artwork.
+              </p>
+            </div>
+          )}
 
-        {palette.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyAll}
-              className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                copiedTarget === "ALL"
-                  ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
-                  : "border-[#F472B6]/50 dark:border-[#EC4899]/40 bg-pink-50/70 dark:bg-pink-950/30 text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/60"
-              }`}
-            >
-              {copiedTarget === "ALL" ? "Copied All Hex!" : "Copy All Hex Codes"}
-            </button>
-            <button
-              type="button"
-              onClick={handleClear}
-              className="rounded-lg border border-gray-300 dark:border-gray-700 px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-            >
-              Clear
-            </button>
-          </div>
-        )}
-      </div>
+          {palette.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyAll}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  copiedTarget === "ALL"
+                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
+                    : "border-[#F472B6]/50 dark:border-[#EC4899]/40 bg-pink-50/70 dark:bg-pink-950/30 text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/60"
+                }`}
+              >
+                {copiedTarget === "ALL"
+                  ? "Copied All Hex!"
+                  : "Copy All Hex Codes"}
+              </button>
+              <button
+                type="button"
+                onClick={handleClear}
+                className="rounded-lg border border-gray-300 dark:border-gray-700 px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Hidden File Input */}
       <input
