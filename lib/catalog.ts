@@ -410,6 +410,7 @@ export const DEFAULT_ART_PRODUCTS: ArtProduct[] = [
     badge: "Floral",
     accentClass: "bg-rose-500",
     image: "/images/painting-cherry-blossom.jpg",
+    wallPreviewImage: "/images/painting-cherry-blossom-flat.jpg",
     fallbackImage: "/images/painting-cherry-blossom.svg",
     size: '16×20"',
     medium: "Acrylic on Cotton Canvas",
