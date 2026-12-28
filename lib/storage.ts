@@ -32,6 +32,7 @@ export interface ArtProduct {
   badge: string;
   accentClass: string;
   image?: string;
+  wallPreviewImage?: string;
   fallbackImage?: string;
   size?: string;
   medium?: string;
@@ -323,6 +324,16 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
             !lowerDefImage.endsWith(".jpg.jpeg")) ||
           (lowerItemImage.endsWith(".svg") && !lowerDefImage.endsWith(".svg")))
     );
+    const lowerItemWallPreview = item.wallPreviewImage?.toLowerCase() ?? "";
+    const lowerDefWallPreview = def.wallPreviewImage?.toLowerCase() ?? "";
+    const needsWallPreviewImage = Boolean(
+      def.wallPreviewImage &&
+        (!lowerItemWallPreview ||
+          (lowerItemWallPreview.endsWith(".jpg.jpeg") &&
+            !lowerDefWallPreview.endsWith(".jpg.jpeg")) ||
+          (lowerItemWallPreview.endsWith(".svg") &&
+            !lowerDefWallPreview.endsWith(".svg")))
+    );
     const needsFallbackImage = Boolean(def.fallbackImage && !item.fallbackImage);
     const needsSize = Boolean(def.size && !item.size);
     const needsMedium = Boolean(def.medium && !item.medium);
@@ -336,6 +347,7 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
       needsPaintColor ||
       needsMixResult ||
       needsImage ||
+      needsWallPreviewImage ||
       needsFallbackImage ||
       needsSize ||
       needsMedium ||
@@ -348,6 +360,9 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
         ...(needsPaintColor ? { paintColor: def.paintColor } : {}),
         ...(needsMixResult ? { mixResultName: def.mixResultName } : {}),
         ...(needsImage ? { image: def.image } : {}),
+        ...(needsWallPreviewImage
+          ? { wallPreviewImage: def.wallPreviewImage }
+          : {}),
         ...(needsFallbackImage ? { fallbackImage: def.fallbackImage } : {}),
         ...(needsSize ? { size: def.size } : {}),
         ...(needsMedium ? { medium: def.medium } : {}),

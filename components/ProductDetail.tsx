@@ -339,8 +339,20 @@ function ProductDetailInner({
             }`}
           >
             <ProductImage
-              src={product.image}
-              fallbackSrc={product.fallbackImage}
+              src={
+                product.supportsFraming &&
+                framing === "Framed" &&
+                product.wallPreviewImage
+                  ? product.wallPreviewImage
+                  : product.image
+              }
+              fallbackSrc={
+                product.supportsFraming &&
+                framing === "Framed" &&
+                product.wallPreviewImage
+                  ? product.image ?? product.fallbackImage
+                  : product.fallbackImage
+              }
               alt={product.name}
               category={product.category}
               accentClass={product.accentClass}
