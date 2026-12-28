@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ArtGuideColorLab from "@/components/ArtGuideColorLab";
 import PaletteExtractor from "@/components/PaletteExtractor";
+import PaintCalculator from "@/components/PaintCalculator";
 
 export const metadata = {
   title: "Art Guide | TuliNova",
@@ -150,6 +151,25 @@ export default function ArtGuidePage() {
         </div>
 
         <PaletteExtractor showHeader={false} />
+      </section>
+
+      {/* Paint Coverage & Cost Calculator */}
+      <section id="paint-calculator" className="scroll-mt-8 space-y-4">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#DB2777] dark:text-[#F472B6]">
+            Interactive Tool &bull; Studio Planning
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Paint Coverage &amp; Cost Calculator
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Select your canvas size, medium, and coat count to estimate paint
+            volume in ml, recommended brush size, and approximate cost in BDT
+            (৳).
+          </p>
+        </div>
+
+        <PaintCalculator showHeader={false} />
       </section>
 
       {/* Beginner-Friendly Mini Guides */}
