@@ -151,7 +151,9 @@ const FRAME_STYLES: {
 
 const FLAT_WALL_PREVIEW_BY_SKU: Record<number, string> = {
   201: "/images/painting-bismillah-flat.jpg",
+  202: "/images/painting-surah-fatiha-flat.jpg",
   203: "/images/painting-sunset-river-flat.jpg",
+  204: "/images/painting-misty-mountains-flat.jpg",
   205: "/images/painting-cherry-blossom-flat.jpg",
   206: "/images/painting-ayatul-kursi-flat.jpg",
 };
