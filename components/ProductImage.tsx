@@ -147,6 +147,7 @@ export default function ProductImage({
   accentClass = "bg-rose-500",
   className = "",
   imgClassName = "",
+  fit = "cover",
   loading = "lazy",
   children,
 }: {
@@ -157,6 +158,7 @@ export default function ProductImage({
   accentClass?: string;
   className?: string;
   imgClassName?: string;
+  fit?: "cover" | "contain";
   loading?: "eager" | "lazy";
   children?: React.ReactNode;
 }) {
@@ -172,7 +174,11 @@ export default function ProductImage({
   return (
     <div
       className={`relative overflow-hidden ${
-        showImage ? "bg-[#f8f3ef] dark:bg-neutral-800" : accentClass
+        showImage
+          ? fit === "contain"
+            ? "bg-[#faf7f2] dark:bg-neutral-900"
+            : "bg-[#f8f3ef] dark:bg-neutral-800"
+          : accentClass
       } ${className}`}
     >
       {showImage && activeSrc ? (
@@ -185,7 +191,11 @@ export default function ProductImage({
               prev.includes(activeSrc) ? prev : [...prev, activeSrc]
             )
           }
-          className={`w-full h-full object-cover ${imgClassName}`}
+          className={`${
+            fit === "contain"
+              ? "max-w-full h-auto object-contain mx-auto block"
+              : "w-full h-full object-cover"
+          } ${imgClassName}`}
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-white/10 via-transparent to-black/25 text-white p-4 text-center">

@@ -149,33 +149,40 @@ const FRAME_STYLES: {
   },
 ];
 
+const FLAT_WALL_PREVIEW_BY_SKU: Record<number, string> = {
+  201: "/images/painting-bismillah-flat.jpg",
+  203: "/images/painting-sunset-river-flat.jpg",
+  205: "/images/painting-cherry-blossom-flat.jpg",
+  206: "/images/painting-ayatul-kursi-flat.jpg",
+};
+
 const ROOM_SCALES: {
   id: RoomScaleId;
   name: string;
   dimensions: string;
-  aspectClass: string;
   widthClass: string;
+  imgMaxHeightClass: string;
 }[] = [
   {
     id: "small",
     name: "Small",
     dimensions: '12"×16"',
-    aspectClass: "aspect-[3/4]",
-    widthClass: "w-[36%] max-w-[165px]",
+    widthClass: "w-[50%] max-w-[230px]",
+    imgMaxHeightClass: "max-h-[200px] sm:max-h-[225px]",
   },
   {
     id: "medium",
     name: "Medium",
     dimensions: '16"×20"',
-    aspectClass: "aspect-[4/5]",
-    widthClass: "w-[46%] max-w-[215px]",
+    widthClass: "w-[66%] max-w-[300px]",
+    imgMaxHeightClass: "max-h-[250px] sm:max-h-[285px]",
   },
   {
     id: "large",
     name: "Large",
     dimensions: '24"×36"',
-    aspectClass: "aspect-[2/3]",
-    widthClass: "w-[55%] max-w-[260px]",
+    widthClass: "w-[82%] max-w-[380px]",
+    imgMaxHeightClass: "max-h-[295px] sm:max-h-[340px]",
   },
 ];
 
@@ -224,6 +231,14 @@ export default function WallPreviewModal({
     ROOM_SCALES.find((s) => s.id === roomScaleId) ?? ROOM_SCALES[1];
 
   const baseFrameFee = product.framePrice ?? DEFAULT_FRAME_PRICE;
+  const wallPreviewSrc =
+    FLAT_WALL_PREVIEW_BY_SKU[product.id] ??
+    product.wallPreviewImage ??
+    product.image;
+  const wallPreviewFallbackSrc =
+    wallPreviewSrc !== product.image
+      ? product.image ?? product.fallbackImage
+      : product.fallbackImage;
   const frameSurcharge =
     frame.framing === "Framed" ? baseFrameFee + frame.extraOverBaseFrame : 0;
   const estimatedPrice = product.price + frameSurcharge;
@@ -352,7 +367,7 @@ export default function WallPreviewModal({
               {/* Center Artwork on Wall */}
               <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-6 py-4">
                 <div
-                  className={`transition-all duration-300 ease-out ${scale.widthClass}`}
+                  className={`flex flex-col items-center transition-all duration-300 ease-out ${scale.widthClass}`}
                 >
                   {/* Hanging nail highlight */}
                   <div
@@ -361,24 +376,22 @@ export default function WallPreviewModal({
                   />
 
                   <div
-                    className={`transition-all duration-300 ${frame.outerFrameClass}`}
+                    className={`mx-auto w-fit max-w-full transition-all duration-300 ${frame.outerFrameClass}`}
                     style={frame.outerFrameStyle}
                   >
                     <div
                       className={`transition-all duration-300 ${frame.matClass}`}
                     >
                       <ProductImage
-                        src={product.wallPreviewImage ?? product.image}
-                        fallbackSrc={
-                          product.wallPreviewImage
-                            ? product.image ?? product.fallbackImage
-                            : product.fallbackImage
-                        }
+                        src={wallPreviewSrc}
+                        fallbackSrc={wallPreviewFallbackSrc}
                         alt={product.name}
                         category={product.category}
                         accentClass={product.accentClass}
+                        fit="contain"
                         loading="eager"
-                        className={`w-full transition-all duration-300 ${scale.aspectClass}`}
+                        className="max-w-full transition-all duration-300"
+                        imgClassName={`transition-all duration-300 ${scale.imgMaxHeightClass}`}
                       />
                     </div>
                   </div>
