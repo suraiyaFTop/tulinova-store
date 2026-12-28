@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useSearchParams } from "next/navigation";
+import CartToast from "./CartToast";
 import MixAndSaveTip from "./MixAndSaveTip";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
 import ProductImage from "./ProductImage";
@@ -68,6 +75,8 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [priceRange, setPriceRange] = useState<PriceRange>("ALL");
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<ArtProduct | null>(
     null
   );
@@ -83,6 +92,25 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   useEffect(() => {
     ensureProductsSeeded(DEFAULT_ART_PRODUCTS);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3500);
+  };
 
   const products = useMemo(() => {
     if (!isClient) return DEFAULT_ART_PRODUCTS;
@@ -246,6 +274,10 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
     addProductsToCart([{ product, quantity, framing }]);
     setJustAddedId(product.id);
+    const framingLabel = product.supportsFraming && framing ? ` (${framing})` : "";
+    showToast(
+      `Added ${quantity > 1 ? `${quantity} × ` : ""}${product.name}${framingLabel} to your cart.`
+    );
     return true;
   };
 
@@ -272,6 +304,9 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
       },
     ]);
     setJustAddedId(product.id);
+    showToast(
+      `Added ${product.name} (${config.frameStyle}, ${config.canvasSize}) to your cart.`
+    );
   };
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -416,40 +451,69 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
             return (
               <article
                 key={product.id}
-                className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm flex flex-col justify-between"
+                className="group rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:shadow-lg hover:border-[#F472B6]/60 dark:hover:border-[#EC4899]/50 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <Link
-                    href={`/shop/${product.id}`}
-                    className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black dark:focus-visible:ring-white"
-                  >
-                    <ProductImage
-                      src={product.image}
-                      fallbackSrc={product.fallbackImage}
-                      alt={product.name}
-                      category={product.category}
-                      accentClass={product.accentClass}
-                      className="w-full aspect-[4/3]"
-                      imgClassName="transition-transform duration-300 group-hover:scale-105"
+                  <div className="relative">
+                    <Link
+                      href={`/shop/${product.id}`}
+                      className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#EC4899]"
                     >
-                      <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
-                        <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                          {product.category}
-                        </span>
-                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
-                          {product.badge}
-                        </span>
-                      </div>
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 flex items-center justify-between text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
-                        <span className="font-mono drop-shadow-xs">
-                          SKU #{product.id}
-                        </span>
-                        <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                          View Details &rarr;
-                        </span>
-                      </div>
-                    </ProductImage>
-                  </Link>
+                      <ProductImage
+                        src={product.image}
+                        fallbackSrc={product.fallbackImage}
+                        alt={product.name}
+                        category={product.category}
+                        accentClass={product.accentClass}
+                        className="w-full aspect-[4/3]"
+                        imgClassName="transition-transform duration-300 group-hover:scale-105"
+                      >
+                        <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/45 to-transparent">
+                          <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                            {product.category}
+                          </span>
+                          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
+                            {product.badge}
+                          </span>
+                        </div>
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 flex items-center justify-between text-xs text-white bg-gradient-to-t from-black/55 to-transparent">
+                          {isPaintingArtwork ? (
+                            <span aria-hidden="true" />
+                          ) : (
+                            <span className="font-mono drop-shadow-xs">
+                              SKU #{product.id}
+                            </span>
+                          )}
+                          <span className="opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            View Details &rarr;
+                          </span>
+                        </div>
+                      </ProductImage>
+                    </Link>
+
+                    {isPaintingArtwork && (
+                      <button
+                        type="button"
+                        onClick={() => setWallPreviewProduct(product)}
+                        className="absolute bottom-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 dark:bg-neutral-900/92 backdrop-blur-xs border border-[#F472B6]/60 px-2.5 py-1 text-[11px] font-bold text-[#BE185D] dark:text-[#F9A8D4] shadow-sm hover:bg-[#EC4899] hover:text-white hover:border-[#EC4899] transition-colors cursor-pointer"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3 w-3"
+                        >
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        Try on your wall
+                      </button>
+                    )}
+                  </div>
 
                   <div className="p-5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
@@ -545,7 +609,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
                         <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
-                      Preview on Wall
+                      Try on your wall
                     </button>
                   )}
 
@@ -598,8 +662,16 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
               },
             ]);
             setJustAddedId(mixSavingsPrompt.product.id);
+            showToast(`Added ${mixSavingsPrompt.product.name} to your cart.`);
             setMixSavingsPrompt(null);
           }}
+        />
+      )}
+
+      {toastMessage && (
+        <CartToast
+          message={toastMessage}
+          onDismiss={() => setToastMessage(null)}
         />
       )}
     </div>

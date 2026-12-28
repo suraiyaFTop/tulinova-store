@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import CartToast from "./CartToast";
 import ColorMixingLab from "./ColorMixingLab";
 import MixSavingsAlertModal from "./MixSavingsAlertModal";
 import ProductImage from "./ProductImage";
@@ -61,6 +68,8 @@ export default function HomeShowcase() {
     EMPTY_CART
   );
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<ArtProduct | null>(
     null
   );
@@ -76,6 +85,25 @@ export default function HomeShowcase() {
   useEffect(() => {
     ensureProductsSeeded(DEFAULT_ART_PRODUCTS);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3500);
+  };
 
   const products = useMemo(() => {
     if (!isClient) {
@@ -205,6 +233,9 @@ export default function HomeShowcase() {
       },
     ]);
     setJustAddedId(product.id);
+    showToast(
+      `Added ${product.name} (${config.frameStyle}, ${config.canvasSize}) to your cart.`
+    );
   };
 
   const handleAddWithSavingsCheck = (
@@ -232,17 +263,22 @@ export default function HomeShowcase() {
 
     addProductsToCart([{ product, quantity, framing }]);
     setJustAddedId(product.id);
+    const framingLabel = product.supportsFraming && framing ? ` (${framing})` : "";
+    showToast(
+      `Added ${quantity > 1 ? `${quantity} × ` : ""}${product.name}${framingLabel} to your cart.`
+    );
     return true;
   };
 
   const handleAddBothToCart = (productA: ArtProduct, productB: ArtProduct) => {
     addProductsToCart([{ product: productA }, { product: productB }]);
+    showToast(`Added ${productA.name} & ${productB.name} to your cart.`);
   };
 
   return (
     <>
       {/* Featured & Best-Selling Products Grid */}
-      <section className="space-y-5">
+      <section id="catalog-showcase" className="scroll-mt-8 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#DB2777] dark:text-[#F472B6]">
@@ -276,7 +312,7 @@ export default function HomeShowcase() {
             return (
               <article
                 key={product.id}
-                className="group rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-xs hover:shadow-md hover:border-[#F472B6]/60 dark:hover:border-[#EC4899]/50 transition-all flex flex-col justify-between"
+                className="group rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:shadow-lg hover:border-[#F472B6]/60 dark:hover:border-[#EC4899]/50 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <Link
@@ -289,7 +325,7 @@ export default function HomeShowcase() {
                       category={product.category}
                       accentClass={product.accentClass}
                       className="w-full aspect-[4/3]"
-                      imgClassName="transition-transform duration-500 group-hover:scale-105"
+                      imgClassName="transition-transform duration-300 group-hover:scale-105"
                     >
                       <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/40 to-transparent">
                         <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
@@ -400,34 +436,56 @@ export default function HomeShowcase() {
               return (
                 <article
                   key={artwork.id}
-                  className="group rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-xs hover:shadow-md hover:border-amber-400/70 dark:hover:border-amber-500/50 transition-all flex flex-col justify-between"
+                  className="group rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:shadow-lg hover:border-amber-400/70 dark:hover:border-amber-500/50 transition-all duration-300 flex flex-col justify-between"
                 >
                   <div>
-                    <Link
-                      href={`/shop/${artwork.id}`}
-                      className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500"
-                    >
-                      <ProductImage
-                        src={artwork.image}
-                        fallbackSrc={artwork.fallbackImage}
-                        alt={artwork.name}
-                        category={artwork.category}
-                        accentClass={artwork.accentClass}
-                        className="w-full aspect-square"
-                        imgClassName="transition-transform duration-500 group-hover:scale-105"
+                    <div className="relative">
+                      <Link
+                        href={`/shop/${artwork.id}`}
+                        className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500"
                       >
-                        <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/40 to-transparent">
-                          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
-                            {artwork.badge}
-                          </span>
-                          {artwork.size && (
-                            <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                              {artwork.size}
+                        <ProductImage
+                          src={artwork.image}
+                          fallbackSrc={artwork.fallbackImage}
+                          alt={artwork.name}
+                          category={artwork.category}
+                          accentClass={artwork.accentClass}
+                          className="w-full aspect-[4/3]"
+                          imgClassName="transition-transform duration-300 group-hover:scale-105"
+                        >
+                          <div className="pointer-events-none absolute inset-x-0 top-0 p-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/40 to-transparent">
+                            <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-gray-900 shadow-xs">
+                              {artwork.badge}
                             </span>
-                          )}
-                        </div>
-                      </ProductImage>
-                    </Link>
+                            {artwork.size && (
+                              <span className="rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                                {artwork.size}
+                              </span>
+                            )}
+                          </div>
+                        </ProductImage>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setWallPreviewProduct(artwork)}
+                        className="absolute bottom-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 dark:bg-neutral-900/92 backdrop-blur-xs border border-[#F472B6]/60 px-2.5 py-1 text-[11px] font-bold text-[#BE185D] dark:text-[#F9A8D4] shadow-sm hover:bg-[#EC4899] hover:text-white hover:border-[#EC4899] transition-colors cursor-pointer"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3 w-3"
+                        >
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        Try on your wall
+                      </button>
+                    </div>
 
                     <div className="p-5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -496,7 +554,7 @@ export default function HomeShowcase() {
                         <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
-                      Preview on Wall
+                      Try on your wall
                     </button>
                   </div>
                 </article>
@@ -599,8 +657,16 @@ export default function HomeShowcase() {
               },
             ]);
             setJustAddedId(mixSavingsPrompt.product.id);
+            showToast(`Added ${mixSavingsPrompt.product.name} to your cart.`);
             setMixSavingsPrompt(null);
           }}
+        />
+      )}
+
+      {toastMessage && (
+        <CartToast
+          message={toastMessage}
+          onDismiss={() => setToastMessage(null)}
         />
       )}
     </>

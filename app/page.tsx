@@ -26,108 +26,95 @@ const STUDIO_PERKS = [
 
 export default function Home() {
   return (
-    <div className="max-w-6xl mx-auto mt-2 space-y-14">
-      {/* Artistic Editorial Hero Section */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#fdf8f4] via-[#fcf2f6] to-[#f3f0fa] dark:from-[#1f171b] dark:via-[#1a151c] dark:to-[#141720] border border-[#f472b6]/25 dark:border-[#ec4899]/25 p-6 sm:p-10 lg:p-12 shadow-xs overflow-hidden relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-rose-300/20 dark:bg-rose-500/10 blur-3xl"
+    <div className="-mx-6 -mt-6 md:-mx-8 md:-mt-8">
+      {/* Full-Width Hero Banner */}
+      <section className="relative w-full min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] flex items-center overflow-hidden bg-neutral-900">
+        <img
+          src="/images/painting-misty-mountains.jpg"
+          alt="Atmospheric misty green mountain ridges painting from the TuliNova collection"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-amber-200/25 dark:bg-amber-500/10 blur-3xl"
+          className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/25"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20"
         />
 
-        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Hero Copy */}
-          <div className="lg:col-span-6 space-y-6">
+        <div className="relative z-10 w-full max-w-6xl mx-auto px-6 md:px-8 py-14 sm:py-20">
+          <div className="max-w-2xl space-y-6">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-neutral-900/90 border border-[#f472b6]/40 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#DB2777] dark:text-[#F472B6] shadow-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-gradient-to-r from-rose-500 to-amber-400"
+                  className="h-2 w-2 rounded-full bg-gradient-to-r from-rose-400 to-amber-300"
                 />
                 TuliNova Art Studio
               </span>
-              <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+              <span className="text-xs font-medium text-white/85">
                 Free shipping over ৳2,000
               </span>
             </div>
 
-            <div className="space-y-4">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12] text-gray-900 dark:text-white">
+            <div className="space-y-3.5">
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight leading-[1.1] text-white drop-shadow-sm">
                 Bring every canvas{" "}
-                <span className="bg-gradient-to-r from-[#DB2777] via-rose-500 to-amber-500 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#F9A8D4] via-rose-300 to-amber-200 bg-clip-text text-transparent">
                   softly to life
                 </span>
               </h1>
-              <p className="max-w-xl text-base sm:text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
-                Discover luminous acrylic paints, triple-primed cotton canvases,
-                fine watercolor brushes, heavyweight sketchbooks, and heirloom
-                wooden easels—thoughtfully curated for modern artists.
+              <p className="max-w-xl text-base sm:text-lg text-white/90 leading-relaxed drop-shadow-xs">
+                Studio-grade acrylics, stretched cotton canvases, fine brushes,
+                and original calligraphy &amp; landscape wall art—crafted to
+                elevate your creative space.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/shop"
-                className="inline-flex items-center justify-center rounded-xl bg-gray-900 dark:bg-white px-6 py-3 text-sm font-semibold text-white dark:text-gray-900 hover:bg-[#DB2777] dark:hover:bg-[#F472B6] hover:text-white transition-colors shadow-sm"
+              <a
+                href="#catalog-showcase"
+                className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#DB2777] to-[#EC4899] px-6 py-3 text-sm font-semibold text-white hover:opacity-95 transition-opacity shadow-md"
               >
-                Shop Now &rarr;
-              </Link>
+                Shop Art Supplies &rarr;
+              </a>
               <Link
-                href="/guides"
-                className="inline-flex items-center justify-center rounded-xl border border-[#f472b6]/60 bg-white/80 dark:bg-neutral-900/70 px-6 py-3 text-sm font-semibold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
+                href="/shop?category=Paintings"
+                className="inline-flex items-center justify-center rounded-xl border border-white/40 bg-white/15 backdrop-blur-xs px-6 py-3 text-sm font-semibold text-white hover:bg-white hover:text-gray-900 transition-colors"
               >
-                Color Mixing Lab
+                Explore Wall Art
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-white/85">
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-rose-400"
+                />
                 Studio-grade pigments
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-amber-300"
+                />
                 100% cotton canvases
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-                Custom commissions
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-300"
+                />
+                Preview art on your wall
               </span>
-            </div>
-          </div>
-
-          {/* Hero Banner Image */}
-          <div className="lg:col-span-6">
-            <div className="relative rounded-2xl overflow-hidden border border-white/80 dark:border-white/10 shadow-lg aspect-[16/11] bg-[#f8f3ef] dark:bg-neutral-800">
-              <img
-                src="/images/hero-studio.jpg"
-                alt="Sunlit TuliNova artist studio table with acrylic paint tubes, mixing palette, watercolor brushes, sketchbook, and stretched canvas"
-                className="w-full h-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm border border-white/60 dark:border-gray-700/60 px-4 py-2.5 shadow-sm">
-                <div>
-                  <p className="text-xs font-bold text-gray-900 dark:text-white">
-                    New Season Studio Essentials
-                  </p>
-                  <p className="text-[11px] text-gray-600 dark:text-gray-300">
-                    Acrylics, brushes, canvases &amp; mixable primary hues
-                  </p>
-                </div>
-                <Link
-                  href="/shop"
-                  className="text-xs font-bold text-[#DB2777] dark:text-[#F472B6] hover:underline whitespace-nowrap"
-                >
-                  Explore &rarr;
-                </Link>
-              </div>
             </div>
           </div>
         </div>
       </section>
+
+      <div className="max-w-6xl mx-auto px-6 md:px-8 pt-12 space-y-14">
 
       {/* Featured Categories */}
       <section className="space-y-5">
@@ -228,6 +215,7 @@ export default function Home() {
           </div>
         ))}
       </section>
+      </div>
     </div>
   );
 }

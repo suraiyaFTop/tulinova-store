@@ -393,7 +393,7 @@ export default function ArtKitBuilder() {
                       className={`group text-left rounded-xl border overflow-hidden transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex flex-col ${
                         selected
                           ? "border-[#EC4899] ring-2 ring-[#F472B6]/45 bg-pink-50/50 dark:bg-pink-950/20"
-                          : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 hover:border-[#F472B6]/70"
+                          : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 shadow-xs hover:shadow-md hover:border-[#F472B6]/70"
                       }`}
                     >
                       <ProductImage
@@ -402,7 +402,7 @@ export default function ArtKitBuilder() {
                         alt={product.name}
                         category={product.category}
                         accentClass={product.accentClass}
-                        className="w-full aspect-[16/10]"
+                        className="w-full aspect-[4/3]"
                         imgClassName="transition-transform duration-300 group-hover:scale-105"
                       >
                         <div className="pointer-events-none absolute top-2.5 right-2.5">
@@ -481,7 +481,7 @@ export default function ArtKitBuilder() {
                         className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                           selected
                             ? "border-[#EC4899] ring-2 ring-[#F472B6]/40 bg-pink-50/60 dark:bg-pink-950/25"
-                            : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 hover:border-[#F472B6]/70"
+                            : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 shadow-xs hover:shadow-md hover:border-[#F472B6]/70"
                         }`}
                       >
                         <ProductImage
@@ -528,7 +528,7 @@ export default function ArtKitBuilder() {
                         className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                           selected
                             ? "border-[#EC4899] ring-2 ring-[#F472B6]/40 bg-pink-50/60 dark:bg-pink-950/25"
-                            : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 hover:border-[#F472B6]/70"
+                            : "border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-950 shadow-xs hover:shadow-md hover:border-[#F472B6]/70"
                         }`}
                       >
                         <ProductImage

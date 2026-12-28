@@ -1,6 +1,7 @@
 import "./globals.css";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import TrustBadges from "../components/TrustBadges";
 import StoreSeeder from "../components/StoreSeeder";
 
 export const metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({
         <StoreSeeder />
         <Navbar />
         <main className="flex-grow p-6 md:p-8">{children}</main>
+        <TrustBadges />
         <Footer />
       </body>
     </html>

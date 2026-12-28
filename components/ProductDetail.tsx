@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
+import CartToast from "./CartToast";
 import FramingSelector from "./FramingSelector";
 import ProductImage from "./ProductImage";
 import WallPreviewModal, {
@@ -388,7 +389,7 @@ function ProductDetailInner({
             <button
               type="button"
               onClick={() => setIsWallPreviewOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#F472B6]/60 bg-pink-50 dark:bg-pink-950/30 px-4 py-3 text-sm font-bold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/55 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#F472B6]/60 bg-pink-50 dark:bg-pink-950/30 px-4 py-3 text-sm font-bold text-[#BE185D] dark:text-[#F9A8D4] hover:bg-pink-100 dark:hover:bg-pink-950/55 shadow-xs hover:shadow-sm transition-all cursor-pointer"
             >
               <svg
                 aria-hidden="true"
@@ -403,7 +404,7 @@ function ProductDetailInner({
                 <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Preview on Wall
+              Try on your wall
             </button>
           )}
         </div>
@@ -619,7 +620,7 @@ function ProductDetailInner({
                 <Link
                   key={related.id}
                   href={`/shop/${related.id}`}
-                  className="group rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:border-black dark:hover:border-gray-500 transition-colors flex flex-col justify-between"
+                  className="group rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm hover:shadow-lg hover:border-[#F472B6]/60 dark:hover:border-[#EC4899]/50 transition-all duration-300 flex flex-col justify-between"
                 >
                   <div>
                     <ProductImage
@@ -682,32 +683,10 @@ function ProductDetailInner({
 
       {/* Floating Confirmation Toast */}
       {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-gray-800 dark:border-gray-200 bg-black dark:bg-white text-white dark:text-black px-4 py-3 shadow-lg flex items-start gap-3"
-        >
-          <div className="text-sm space-y-1">
-            <p className="font-semibold">Added to cart</p>
-            <p className="text-xs text-gray-300 dark:text-gray-700">
-              {toastMessage}
-            </p>
-            <Link
-              href="/cart"
-              className="inline-block text-xs font-semibold underline pt-0.5"
-            >
-              View Cart &amp; Checkout &rarr;
-            </Link>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            aria-label="Dismiss notification"
-            className="text-gray-400 hover:text-white dark:text-gray-600 dark:hover:text-black text-sm font-bold leading-none cursor-pointer"
-          >
-            &times;
-          </button>
-        </div>
+        <CartToast
+          message={toastMessage}
+          onDismiss={() => setToastMessage(null)}
+        />
       )}
     </div>
   );
