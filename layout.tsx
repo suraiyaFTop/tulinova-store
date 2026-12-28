@@ -6,9 +6,9 @@ import StoreSeeder from "../components/StoreSeeder";
 import BackToTop from "@/components/BackToTop";
 
 export const metadata = {
-  title: "TuliNova | Online Painting & Art Supplies Store",
+  title: "TuliNova Art Supplies Store | Color Mixing Lab & Custom Art Kits",
   description:
-    "Shop acrylic paints, canvases, sketchbooks, brushes, and studio easels at TuliNova.",
+    "Shop paints, canvases, brushes, and studio easels at TuliNova Art Supplies Store. Experiment in our interactive Color Mixing Lab and build Custom Art Kits with bundle savings.",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("campusconnect_theme");var d=t==="dark";document.documentElement.classList.toggle("dark",d);document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();`;
