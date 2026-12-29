@@ -3,9 +3,9 @@ import Link from "next/link";
 import SupportApplicationForm from "@/components/SupportApplicationForm";
 
 export const metadata: Metadata = {
-  title: "Art for All — Community Support | TuliNova",
+  title: "TuliNova Support" — Community Support | TuliNova",
   description:
-    "Explore TuliNova's Art for All community programs: Student Discount, Autistic Child Support, and Orphanage & Underprivileged Support (10% payment).",
+    "Explore TuliNova's TuliNova Support community programs: Student Discount, Autistic Child Support, and Orphanage & Underprivileged Support (10% payment).",
 };
 
 const SUPPORT_PROGRAMS = [
