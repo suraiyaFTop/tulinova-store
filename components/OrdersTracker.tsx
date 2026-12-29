@@ -157,7 +157,6 @@ function getDeliveryEstimate(order: Pick<StoreOrder, "createdAt" | "address" | "
   const minDate = addBusinessDays(parsed, minDays);
   const maxDate = addBusinessDays(parsed, maxDays);
   const sameYear = minDate.getFullYear() === maxDate.getFullYear();
-  const sameMonth = sameYear && minDate.getMonth() === maxDate.getMonth();
 
   const minStr = minDate.toLocaleDateString("en-US", {
     month: "short",
@@ -165,7 +164,8 @@ function getDeliveryEstimate(order: Pick<StoreOrder, "createdAt" | "address" | "
     ...(sameYear ? {} : { year: "numeric" }),
   });
   const maxStr = maxDate.toLocaleDateString("en-US", {
-    ...(sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" }),
+    month: "short",
+    day: "numeric",
     year: "numeric",
   });
   const shortMax = maxDate.toLocaleDateString("en-US", {
@@ -1060,16 +1060,38 @@ export default function OrdersTracker() {
                     </div>
                   </div>
 
-                  {order.promoCode && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-2.5 py-1 text-green-700 dark:text-green-300 font-semibold">
+                  {/* Promo Badge & Download / Print Invoice Action */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {order.promoCode && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/40 px-2.5 py-1.5 text-xs text-green-700 dark:text-green-300 font-semibold">
                         Promo Applied: {order.promoCode}
                         {order.discount && order.discount > 0
                           ? ` (-${formatBDT(order.discount)})`
                           : ""}
                       </span>
-                    </div>
-                  )}
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceOrder(order)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#F472B6]/60 bg-pink-50/60 dark:bg-pink-950/25 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-100 dark:hover:bg-pink-950/45 cursor-pointer transition-colors"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4 shrink-0"
+                      >
+                        <path d="M6 9V2h12v7" />
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                        <rect x="6" y="14" width="12" height="8" />
+                      </svg>
+                      Download / Print Invoice
+                    </button>
+                  </div>
 
                   {/* Ordered Items */}
                   <ul className="rounded-xl bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-gray-800 p-3.5 text-sm space-y-1.5">
@@ -1211,47 +1233,28 @@ export default function OrdersTracker() {
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setInvoiceOrder(order)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#F472B6]/60 px-3.5 py-1.5 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer transition-colors"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="h-4 w-4 shrink-0"
-                          >
-                            <path d="M6 9V2h12v7" />
-                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                            <rect x="6" y="14" width="12" height="8" />
-                          </svg>
-                          Download / Print Invoice
-                        </button>
-                        {canManageOrders && (
-                          <button
-                            type="button"
-                            onClick={() => startEditOrder(order)}
-                            className="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 cursor-pointer"
-                          >
-                            Edit Status
-                          </button>
-                        )}
-                        {canDeleteOrders && (
-                          <button
-                            type="button"
-                            onClick={() => deleteOrder(order.id)}
-                            className="bg-red-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-red-700 cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
+                      {(canManageOrders || canDeleteOrders) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {canManageOrders && (
+                            <button
+                              type="button"
+                              onClick={() => startEditOrder(order)}
+                              className="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 cursor-pointer"
+                            >
+                              Edit Status
+                            </button>
+                          )}
+                          {canDeleteOrders && (
+                            <button
+                              type="button"
+                              onClick={() => deleteOrder(order.id)}
+                              className="bg-red-600 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-red-700 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </article>
