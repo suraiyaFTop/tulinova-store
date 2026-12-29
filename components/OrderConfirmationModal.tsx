@@ -27,10 +27,13 @@ function getStatusBadgeStyle(status: StoreOrder["status"]): string {
 export default function OrderConfirmationModal({
   order,
   onClose,
+  mode = "confirmation",
 }: {
   order: StoreOrder;
   onClose: () => void;
+  mode?: "confirmation" | "invoice";
 }) {
+  const isInvoiceMode = mode === "invoice";
   useEffect(() => {
     document.body.classList.add("printing-invoice");
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -115,13 +118,13 @@ export default function OrderConfirmationModal({
                       clipRule="evenodd"
                     />
                   </svg>
-                  Order Confirmed!
+                  {isInvoiceMode ? "Official Invoice" : "Order Confirmed!"}
                 </span>
                 <h2
                   id="order-confirmed-title"
                   className="mt-2 text-2xl font-bold text-gray-900 dark:text-white invoice-heading"
                 >
-                  Thank you for your order
+                  {isInvoiceMode ? "Order Invoice" : "Thank you for your order"}
                 </h2>
               </div>
             </div>
@@ -240,7 +243,7 @@ export default function OrderConfirmationModal({
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 invoice-muted">
               Itemized Products
             </h3>
-            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800 invoice-divider">
+            <div className="overflow-x-auto print:overflow-visible rounded-xl border border-gray-200 dark:border-gray-800 invoice-divider">
               <table className="w-full text-sm border-collapse">
                 <thead className="bg-pink-50/80 dark:bg-pink-950/25 invoice-surface">
                   <tr className="text-left text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 invoice-muted">
@@ -260,31 +263,53 @@ export default function OrderConfirmationModal({
                   {order.items.map((item) => (
                     <tr key={getCartItemKey(item)}>
                       <td className="py-2.5 px-3">
-                        <p className="font-semibold text-gray-900 dark:text-white invoice-heading flex flex-wrap items-center gap-1.5">
-                          <span>{item.name}</span>
-                          {item.framing && (
+                        <p className="font-semibold text-gray-900 dark:text-white invoice-heading">
+                          {item.name}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="text-gray-500 dark:text-gray-400 invoice-muted">
+                            {item.category}
+                          </span>
+                          {item.canvasSize && (
+                            <span className="inline-block rounded border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:text-gray-300 print:bg-gray-100 print:text-gray-800 print:border-gray-300">
+                              Size: {item.canvasSize}
+                            </span>
+                          )}
+                          {(item.frameStyle || item.framing) && (
                             <span
                               className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                 item.framing === "Framed"
-                                  ? "bg-amber-100 text-amber-900 border-amber-300"
-                                  : "bg-stone-100 text-stone-700 border-stone-300"
+                                  ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800 print:bg-amber-50 print:text-amber-900 print:border-amber-300"
+                                  : "bg-stone-100 text-stone-700 border-stone-300 dark:bg-neutral-800 dark:text-stone-300 dark:border-neutral-700 print:bg-stone-100 print:text-stone-700 print:border-stone-300"
                               }`}
                             >
-                              {item.framing}
+                              {item.frameStyle || item.framing}
                             </span>
                           )}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 invoice-muted">
-                          {item.category}
-                        </p>
+                          {item.kitDetails && (
+                            <span className="inline-block rounded-full border border-[#F472B6]/40 bg-pink-50 dark:bg-pink-950/40 px-2 py-0.5 text-[10px] font-semibold text-[#BE185D] dark:text-[#F9A8D4] print:bg-pink-50 print:text-[#BE185D]">
+                              {item.kitDetails.boxStyle}
+                            </span>
+                          )}
+                        </div>
+                        {item.kitDetails && (
+                          <div className="mt-1 text-[11px] text-gray-500 dark:text-gray-400 invoice-muted pl-2 border-l-2 border-[#F472B6]/40 space-y-0.5">
+                            <p>{item.kitDetails.items.join(" • ")}</p>
+                            {item.kitDetails.giftNote && (
+                              <p className="italic">
+                                Gift note: &ldquo;{item.kitDetails.giftNote}&rdquo;
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </td>
-                      <td className="py-2.5 px-3 text-center text-gray-700 dark:text-gray-300 invoice-muted">
+                      <td className="py-2.5 px-3 text-center text-gray-700 dark:text-gray-300 invoice-muted align-top">
                         {item.quantity}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-gray-700 dark:text-gray-300 invoice-muted whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right text-gray-700 dark:text-gray-300 invoice-muted whitespace-nowrap align-top">
                         {formatBDT(item.price)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-gray-900 dark:text-white invoice-heading whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-semibold text-gray-900 dark:text-white invoice-heading whitespace-nowrap align-top">
                         {formatBDT(item.price * item.quantity)}
                       </td>
                     </tr>
@@ -318,7 +343,7 @@ export default function OrderConfirmationModal({
 
               <div className="flex justify-between">
                 <dt className="text-gray-600 dark:text-gray-400 invoice-muted">
-                  Shipping
+                  Delivery Charge
                   {order.promoCode === "FREESHIP" ? " (FREESHIP)" : ""}
                 </dt>
                 <dd className="font-semibold text-gray-900 dark:text-white invoice-heading">
@@ -327,7 +352,7 @@ export default function OrderConfirmationModal({
               </div>
 
               <div className="flex justify-between text-base font-extrabold pt-2 border-t border-[#F472B6]/35 dark:border-[#EC4899]/30 invoice-divider text-gray-900 dark:text-white invoice-heading">
-                <dt>Total</dt>
+                <dt>Grand Total</dt>
                 <dd className="text-[#DB2777] dark:text-[#F472B6]">
                   {formatBDT(order.total)}
                 </dd>
@@ -359,7 +384,7 @@ export default function OrderConfirmationModal({
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
-              Print / Save Invoice
+              Print / Save as PDF
             </button>
 
             <div className="flex flex-wrap items-center gap-2">

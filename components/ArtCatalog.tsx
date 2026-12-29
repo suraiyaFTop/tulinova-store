@@ -44,6 +44,7 @@ const EMPTY_CART: CartItem[] = [];
 const EMPTY_SUBSCRIBE = () => () => {};
 
 type PriceRange = "ALL" | "UNDER_500" | "500_TO_1500" | "OVER_1500";
+type SortOption = "DEFAULT" | "PRICE_ASC" | "PRICE_DESC";
 
 function getStockBadgeClass(status: StockStatus): string {
   switch (status) {
@@ -74,6 +75,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [priceRange, setPriceRange] = useState<PriceRange>("ALL");
+  const [sortOption, setSortOption] = useState<SortOption>("DEFAULT");
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -120,19 +122,25 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     return storedProducts;
   }, [isClient, storedProducts]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
+  const { categories, categoryCounts } = useMemo(() => {
+    const counts = new Map<string, number>();
     products.forEach((p) => {
-      if (p.category.trim()) set.add(p.category.trim());
+      const cat = p.category.trim();
+      if (cat) counts.set(cat, (counts.get(cat) ?? 0) + 1);
     });
-    if (initialCategory !== "ALL") set.add(initialCategory);
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    if (initialCategory !== "ALL" && !counts.has(initialCategory)) {
+      counts.set(initialCategory, 0);
+    }
+    return {
+      categories: Array.from(counts.keys()).sort((a, b) => a.localeCompare(b)),
+      categoryCounts: counts,
+    };
   }, [products, initialCategory]);
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    const matched = products.filter((product) => {
       const matchesCategory =
         selectedCategory === "ALL" || product.category === selectedCategory;
 
@@ -144,19 +152,28 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           product.price <= 1500) ||
         (priceRange === "OVER_1500" && product.price > 1500);
 
+      const skuVariants = `${product.id} sku ${product.id} sku #${product.id} #${product.id}`;
       const matchesSearch =
         !normalizedSearch ||
         product.name.toLowerCase().includes(normalizedSearch) ||
         product.category.toLowerCase().includes(normalizedSearch) ||
         product.description.toLowerCase().includes(normalizedSearch) ||
         product.badge.toLowerCase().includes(normalizedSearch) ||
-        String(product.id).includes(normalizedSearch) ||
+        skuVariants.includes(normalizedSearch) ||
         Boolean(product.size?.toLowerCase().includes(normalizedSearch)) ||
         Boolean(product.medium?.toLowerCase().includes(normalizedSearch));
 
       return matchesCategory && matchesPrice && matchesSearch;
     });
-  }, [products, selectedCategory, priceRange, normalizedSearch]);
+
+    if (sortOption === "PRICE_ASC") {
+      return [...matched].sort((a, b) => a.price - b.price);
+    }
+    if (sortOption === "PRICE_DESC") {
+      return [...matched].sort((a, b) => b.price - a.price);
+    }
+    return matched;
+  }, [products, selectedCategory, priceRange, normalizedSearch, sortOption]);
 
   const addProductsToCart = (
     itemsToAdd: {
@@ -313,7 +330,15 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
   const hasActiveFilters =
     normalizedSearch.length > 0 ||
     selectedCategory !== "ALL" ||
-    priceRange !== "ALL";
+    priceRange !== "ALL" ||
+    sortOption !== "DEFAULT";
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("ALL");
+    setPriceRange("ALL");
+    setSortOption("DEFAULT");
+  };
 
   return (
     <div className="max-w-5xl mx-auto mt-4 space-y-6">
@@ -337,22 +362,37 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
         </Link>
       </div>
 
-      {/* Search, Category & Price Filter Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-gray-100 dark:bg-neutral-900 border border-gray-200 dark:border-gray-800 p-4 rounded-lg">
-        <input
-          type="search"
-          placeholder="Search paints, canvases, brushes, easels..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search art supplies"
-          className="md:col-span-5 border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
-        />
+      {/* Search, Category, Price & Sort Filter Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 bg-gray-100 dark:bg-neutral-900 border border-gray-200 dark:border-gray-800 p-4 rounded-xl">
+        <div className="relative sm:col-span-2 lg:col-span-4">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Search by title, SKU, or category..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search art supplies by title, SKU, or category"
+            className="w-full border border-gray-300 dark:border-gray-700 py-2 pl-9 pr-3 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50 focus:border-[#EC4899]"
+          />
+        </div>
 
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
           aria-label="Filter by category"
-          className="md:col-span-3 border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+          className="lg:col-span-3 border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
         >
           <option value="ALL">All Categories</option>
           {categories.map((category) => (
@@ -366,7 +406,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           value={priceRange}
           onChange={(e) => setPriceRange(e.target.value as PriceRange)}
           aria-label="Filter by price"
-          className="md:col-span-3 border border-gray-300 dark:border-gray-700 p-2 rounded bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100"
+          className="lg:col-span-2 border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
         >
           <option value="ALL">All Prices (৳)</option>
           <option value="UNDER_500">Under ৳500</option>
@@ -374,25 +414,33 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           <option value="OVER_1500">Over ৳1,500</option>
         </select>
 
+        <select
+          value={sortOption}
+          onChange={(e) => setSortOption(e.target.value as SortOption)}
+          aria-label="Sort products"
+          className="lg:col-span-2 border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+        >
+          <option value="DEFAULT">Sort: Default</option>
+          <option value="PRICE_ASC">Price: Low to High</option>
+          <option value="PRICE_DESC">Price: High to Low</option>
+        </select>
+
         <button
           type="button"
           disabled={!hasActiveFilters}
-          onClick={() => {
-            setSearchQuery("");
-            setSelectedCategory("ALL");
-            setPriceRange("ALL");
-          }}
-          className="md:col-span-1 border border-gray-300 dark:border-gray-700 px-3 py-2 rounded text-sm font-medium bg-white dark:bg-neutral-950 hover:bg-gray-200 dark:hover:bg-neutral-800 disabled:opacity-40 cursor-pointer disabled:cursor-default"
+          onClick={handleClearFilters}
+          className="sm:col-span-2 lg:col-span-1 border border-gray-300 dark:border-gray-700 px-3 py-2 rounded-lg text-sm font-medium bg-white dark:bg-neutral-950 hover:bg-gray-200 dark:hover:bg-neutral-800 disabled:opacity-40 cursor-pointer disabled:cursor-default"
         >
           Reset
         </button>
       </div>
 
       {/* Quick Category Pills */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category filters">
         <button
           type="button"
           onClick={() => setSelectedCategory("ALL")}
+          aria-pressed={selectedCategory === "ALL"}
           className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
             selectedCategory === "ALL"
               ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
@@ -405,18 +453,20 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           const isActive = selectedCategory === category;
           const label =
             category === "Paintings" ? "Paintings & Calligraphy" : category;
+          const count = categoryCounts.get(category) ?? 0;
           return (
             <button
               key={category}
               type="button"
               onClick={() => setSelectedCategory(category)}
+              aria-pressed={isActive}
               className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 isActive
                   ? "border-[#EC4899] bg-[#EC4899] text-white"
                   : "border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-900 text-gray-700 dark:text-gray-300 hover:border-[#F472B6]"
               }`}
             >
-              {label}
+              {label} ({count})
             </button>
           );
         })}
@@ -424,8 +474,39 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
 
       {/* Product Grid */}
       {filteredProducts.length === 0 ? (
-        <div className="rounded-lg border border-gray-300 dark:border-gray-700 p-8 text-center text-gray-500 dark:text-gray-400">
-          No art supplies match your current search, category, or price filter.
+        <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50/70 dark:bg-neutral-900/50 px-6 py-12 text-center space-y-4">
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-pink-100 dark:bg-pink-950/50 text-[#DB2777] dark:text-[#F472B6]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-6 w-6"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+              <path d="M8 11h6" />
+            </svg>
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+              No matching products found
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto">
+              We couldn&apos;t find any art supplies or paintings matching your
+              current search, category, or price filter.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:opacity-95 cursor-pointer transition-opacity"
+          >
+            Clear Filters
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

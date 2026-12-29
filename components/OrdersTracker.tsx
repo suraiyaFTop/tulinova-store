@@ -1211,13 +1211,27 @@ export default function OrdersTracker() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setInvoiceOrder(order)}
-                          className="rounded-lg border border-[#F472B6]/60 px-3.5 py-1.5 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#F472B6]/60 px-3.5 py-1.5 text-sm font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 cursor-pointer transition-colors"
                         >
-                          Invoice
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="h-4 w-4 shrink-0"
+                          >
+                            <path d="M6 9V2h12v7" />
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                            <rect x="6" y="14" width="12" height="8" />
+                          </svg>
+                          Download / Print Invoice
                         </button>
                         {canManageOrders && (
                           <button
@@ -1425,6 +1439,7 @@ export default function OrdersTracker() {
       {invoiceOrder && (
         <OrderConfirmationModal
           order={invoiceOrder}
+          mode="invoice"
           onClose={() => setInvoiceOrder(null)}
         />
       )}

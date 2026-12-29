@@ -57,7 +57,9 @@ const PAYMENT_OPTIONS: {
   },
 ];
 
-type PromoCode = "ART10" | "FREESHIP";
+type PromoCode = "TULINOVA10" | "WELCOME200";
+const WELCOME200_MIN_SUBTOTAL = 1000;
+const WELCOME200_FLAT_DISCOUNT = 200;
 
 function generateNextOrderNumber(existingOrders: StoreOrder[]): string {
   let maxNumber = 1002;
@@ -130,9 +132,18 @@ export default function CartPage() {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const discount = appliedPromo === "ART10" ? Math.round(subtotal * 0.1) : 0;
-  const baseShipping = cart.length === 0 || subtotal >= 2000 ? 0 : 80;
-  const shipping = appliedPromo === "FREESHIP" ? 0 : baseShipping;
+  const isWelcome200Eligible = subtotal >= WELCOME200_MIN_SUBTOTAL;
+  const isAppliedPromoActive =
+    appliedPromo === "TULINOVA10" ||
+    (appliedPromo === "WELCOME200" && isWelcome200Eligible);
+  const effectivePromo = isAppliedPromoActive ? appliedPromo : null;
+  const discount =
+    effectivePromo === "TULINOVA10"
+      ? Math.round(subtotal * 0.1)
+      : effectivePromo === "WELCOME200"
+        ? Math.min(WELCOME200_FLAT_DISCOUNT, subtotal)
+        : 0;
+  const shipping = cart.length === 0 || subtotal >= 2000 ? 0 : 80;
   const total = Math.max(0, subtotal - discount + shipping);
 
   const handleUpdateQuantity = (itemKey: string, delta: number) => {
@@ -163,34 +174,43 @@ export default function CartPage() {
     if (!code) {
       setPromoFeedback({
         type: "error",
-        message: "Enter a promo code (try ART10 or FREESHIP).",
+        message: "Please enter a promo code (try TULINOVA10 or WELCOME200).",
       });
       return;
     }
 
-    if (code === "ART10") {
-      setAppliedPromo("ART10");
-      setPromoInput("ART10");
+    if (code === "TULINOVA10") {
+      const saved = Math.round(subtotal * 0.1);
+      setAppliedPromo("TULINOVA10");
+      setPromoInput("TULINOVA10");
       setPromoFeedback({
         type: "success",
-        message: "ART10 applied! You saved 10% on your subtotal.",
+        message: `TULINOVA10 applied! You saved 10% (${formatBDT(saved)}) on your subtotal.`,
       });
       return;
     }
 
-    if (code === "FREESHIP") {
-      setAppliedPromo("FREESHIP");
-      setPromoInput("FREESHIP");
+    if (code === "WELCOME200") {
+      if (subtotal < WELCOME200_MIN_SUBTOTAL) {
+        setAppliedPromo(null);
+        setPromoFeedback({
+          type: "error",
+          message: `WELCOME200 requires a minimum subtotal of ${formatBDT(WELCOME200_MIN_SUBTOTAL)}. Add ${formatBDT(WELCOME200_MIN_SUBTOTAL - subtotal)} more to use this code.`,
+        });
+        return;
+      }
+      setAppliedPromo("WELCOME200");
+      setPromoInput("WELCOME200");
       setPromoFeedback({
         type: "success",
-        message: "FREESHIP applied! Shipping is now ৳0.",
+        message: `WELCOME200 applied! Flat ${formatBDT(WELCOME200_FLAT_DISCOUNT)} off your order.`,
       });
       return;
     }
 
     setPromoFeedback({
       type: "error",
-      message: `Invalid promo code "${code}". Use ART10 or FREESHIP.`,
+      message: `Invalid promo code "${code}". Try TULINOVA10 or WELCOME200.`,
     });
   };
 
@@ -292,7 +312,7 @@ export default function CartPage() {
             cardLast4: cardDigits.slice(-4),
           }
         : {}),
-      ...(appliedPromo ? { promoCode: appliedPromo } : {}),
+      ...(effectivePromo ? { promoCode: effectivePromo } : {}),
       subtotal: Math.round(subtotal),
       discount: Math.round(discount),
       shipping: Math.round(shipping),
@@ -520,25 +540,6 @@ export default function CartPage() {
                 <span className="font-semibold">{formatBDT(subtotal)}</span>
               </div>
 
-              {discount > 0 && (
-                <div className="flex justify-between text-[#DB2777] dark:text-[#F472B6]">
-                  <span>Discount ({appliedPromo} — 10% off)</span>
-                  <span className="font-semibold">-{formatBDT(discount)}</span>
-                </div>
-              )}
-
-              <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Studio Shipping
-                  {appliedPromo === "FREESHIP"
-                    ? " (FREESHIP)"
-                    : " (Free ৳2,000+)"}
-                </span>
-                <span className="font-semibold">
-                  {shipping === 0 ? "৳0 (Free)" : formatBDT(shipping)}
-                </span>
-              </div>
-
               {/* Promo Code Input */}
               <div className="rounded-xl border border-[#F472B6]/35 dark:border-[#EC4899]/30 bg-white dark:bg-neutral-950 p-3 space-y-2">
                 <label
@@ -551,7 +552,7 @@ export default function CartPage() {
                   <input
                     id="checkout-promo"
                     type="text"
-                    placeholder="ART10 or FREESHIP"
+                    placeholder="TULINOVA10 or WELCOME200"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -560,7 +561,8 @@ export default function CartPage() {
                         handleApplyPromo();
                       }
                     }}
-                    className="flex-1 min-w-0 border border-gray-300 dark:border-gray-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 text-sm text-gray-900 dark:text-gray-100 uppercase focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                    disabled={Boolean(appliedPromo)}
+                    className="flex-1 min-w-0 border border-gray-300 dark:border-gray-700 px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 text-sm text-gray-900 dark:text-gray-100 uppercase focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50 disabled:opacity-60"
                   />
                   {appliedPromo ? (
                     <button
@@ -580,17 +582,74 @@ export default function CartPage() {
                     </button>
                   )}
                 </div>
-                {promoFeedback && (
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  Demo codes:{" "}
+                  <span className="font-mono font-semibold text-gray-700 dark:text-gray-300">
+                    TULINOVA10
+                  </span>{" "}
+                  (10% off) &middot;{" "}
+                  <span className="font-mono font-semibold text-gray-700 dark:text-gray-300">
+                    WELCOME200
+                  </span>{" "}
+                  (৳200 off ৳1,000+)
+                </p>
+                {appliedPromo === "WELCOME200" && !isWelcome200Eligible ? (
                   <p
-                    className={`text-xs font-medium ${
-                      promoFeedback.type === "success"
-                        ? "text-green-700 dark:text-green-400"
-                        : "text-red-600 dark:text-red-400"
-                    }`}
+                    role="alert"
+                    className="text-xs font-medium text-amber-700 dark:text-amber-400"
                   >
-                    {promoFeedback.message}
+                    WELCOME200 is paused because your subtotal is below{" "}
+                    {formatBDT(WELCOME200_MIN_SUBTOTAL)}. Add{" "}
+                    {formatBDT(WELCOME200_MIN_SUBTOTAL - subtotal)} more to
+                    reactivate it.
                   </p>
+                ) : (
+                  promoFeedback && (
+                    <p
+                      role={promoFeedback.type === "error" ? "alert" : "status"}
+                      className={`text-xs font-medium ${
+                        promoFeedback.type === "success"
+                          ? "text-green-700 dark:text-green-400"
+                          : "text-red-600 dark:text-red-400"
+                      }`}
+                    >
+                      {promoFeedback.message}
+                    </p>
+                  )
                 )}
+              </div>
+
+              {discount > 0 && effectivePromo && (
+                <div className="flex items-center justify-between gap-2 text-[#DB2777] dark:text-[#F472B6]">
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span>
+                      Discount ({effectivePromo}{" "}
+                      {effectivePromo === "TULINOVA10"
+                        ? "— 10% off"
+                        : "— ৳200 off"}
+                      )
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRemovePromo}
+                      className="text-[11px] font-semibold underline hover:opacity-80 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </span>
+                  <span className="font-semibold shrink-0">
+                    -{formatBDT(discount)}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-between">
+                <span className="text-gray-600 dark:text-gray-400">
+                  Studio Shipping (Free ৳2,000+)
+                </span>
+                <span className="font-semibold">
+                  {shipping === 0 ? "৳0 (Free)" : formatBDT(shipping)}
+                </span>
               </div>
 
               <div className="flex justify-between text-base font-extrabold pt-2 border-t border-[#F472B6]/25 dark:border-gray-800">
