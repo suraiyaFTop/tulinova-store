@@ -4,7 +4,7 @@ import Footer from "../components/Footer";
 import TrustBadges from "../components/TrustBadges";
 import StoreSeeder from "../components/StoreSeeder";
 import BackToTop from "@/components/BackToTop";
-
+import {Suspense} from "react";
 export const metadata = {
   title: "TuliNova Art Supplies Store | Color Mixing Lab & Custom Art Kits",
   description:
@@ -25,7 +25,9 @@ export default function RootLayout({
       </head>
       <body className="flex flex-col min-h-screen bg-white text-gray-900 dark:bg-neutral-950 dark:text-gray-100">
         <StoreSeeder />
+        <Suspense fallback={null}>
         <Navbar />
+        </Suspense>
         <main className="flex-grow p-6 md:p-8">{children}</main>
         <TrustBadges />
         <Footer />
