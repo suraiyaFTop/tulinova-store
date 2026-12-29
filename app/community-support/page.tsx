@@ -59,7 +59,7 @@ export default function CommunitySupportPage() {
       {/* Hero Banner */}
       <section className="rounded-2xl border border-pink-200 dark:border-[#EC4899]/30 bg-gradient-to-br from-pink-50 via-white to-rose-50 dark:from-neutral-900 dark:via-neutral-950 dark:to-[#EC4899]/10 p-8 sm:p-10 text-center space-y-4">
         <span className="inline-flex items-center rounded-full border border-[#F472B6]/60 bg-[#EC4899]/10 dark:bg-[#F472B6]/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#EC4899] dark:text-[#F472B6]">
-          Art for All
+          TiliNova Support
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
           Community Support Programs
@@ -67,7 +67,7 @@ export default function CommunitySupportPage() {
         <p className="max-w-2xl mx-auto text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
           Creativity belongs to everyone. Through TuliNova&apos;s{" "}
           <span className="font-semibold text-[#EC4899] dark:text-[#F472B6]">
-            Art for All
+            TuliNova Support
           </span>{" "}
           initiative, we help students, neurodivergent children, orphanages, and
           underprivileged communities access quality painting and art supplies.
