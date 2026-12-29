@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
   { href: "/kit-builder", label: "Custom Kit" },
   { href: "/guides", label: "Art Guide" },
-  { href: "/community-support", label: "Art for All" },
+  { href: "/community-support", label: "TuliNova Support" },
   { href: "/orders", label: "Orders" },
   { href: "/about", label: "About" },
   { href: "/register", label: "Register" },
