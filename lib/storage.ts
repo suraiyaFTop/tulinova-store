@@ -355,9 +355,9 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     );
     const needsSearchKeywords = Boolean(
       def.searchKeywords &&
-        def.searchKeywords.length > 0 &&
         (!Array.isArray(item.searchKeywords) ||
-          item.searchKeywords.length === 0)
+          JSON.stringify(item.searchKeywords) !==
+            JSON.stringify(def.searchKeywords))
     );
     if (
       needsPaintColor ||
