@@ -133,3 +133,9 @@ lib/
 | --- | --- |
 | Mst Suraiya Khanam | `42240201618` |
 | Sumaiya | `42240201588` |
+
+### Key Features
+- Interactive **Color Mixing Lab** for artists
+- **Art Guide** with beginner-friendly tutorials
+- **TuliNova Support** (`/community-support`) for students and underprivileged communities
+-
