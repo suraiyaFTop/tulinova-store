@@ -11,6 +11,7 @@ import {
 import {
   DEFAULT_ART_PRODUCTS,
   DEFAULT_SAMPLE_ORDERS,
+  matchesProductSearch,
 } from "@/lib/catalog";
 import {
   ArtProduct,
@@ -171,16 +172,11 @@ export default function AdminDashboard() {
   }, [isClient, storedOrders]);
 
   const filteredProducts = useMemo(() => {
-    const q = inventorySearch.trim().toLowerCase();
     return products.filter((product) => {
       const effectiveStatus = getEffectiveStockStatus(product);
       const matchesStatus =
         stockFilter === "ALL" || effectiveStatus === stockFilter;
-      const matchesSearch =
-        !q ||
-        product.name.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q) ||
-        String(product.id).includes(q);
+      const matchesSearch = matchesProductSearch(product, inventorySearch);
       return matchesStatus && matchesSearch;
     });
   }, [products, stockFilter, inventorySearch]);

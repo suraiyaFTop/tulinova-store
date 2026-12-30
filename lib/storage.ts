@@ -40,6 +40,7 @@ export interface ArtProduct {
   framePrice?: number;
   paintColor?: PaintColorName;
   mixResultName?: PaintShadeName;
+  searchKeywords?: string[];
 }
 
 export interface CartKitDetails {
@@ -352,6 +353,12 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
     const needsFramePrice = Boolean(
       def.framePrice !== undefined && item.framePrice === undefined
     );
+    const needsSearchKeywords = Boolean(
+      def.searchKeywords &&
+        def.searchKeywords.length > 0 &&
+        (!Array.isArray(item.searchKeywords) ||
+          item.searchKeywords.length === 0)
+    );
     if (
       needsPaintColor ||
       needsMixResult ||
@@ -362,7 +369,8 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
       needsSize ||
       needsMedium ||
       needsSupportsFraming ||
-      needsFramePrice
+      needsFramePrice ||
+      needsSearchKeywords
     ) {
       changed = true;
       const next: ArtProduct = {
@@ -380,6 +388,7 @@ export function ensureProductsSeeded(defaults: ArtProduct[]): void {
           ? { supportsFraming: def.supportsFraming }
           : {}),
         ...(needsFramePrice ? { framePrice: def.framePrice } : {}),
+        ...(needsSearchKeywords ? { searchKeywords: def.searchKeywords } : {}),
       };
       if (shouldClearStaleFallback) {
         delete next.fallbackImage;

@@ -17,7 +17,11 @@ import ProductQuickViewModal from "./ProductQuickViewModal";
 import WallPreviewModal, {
   type WallPreviewCartConfig,
 } from "./WallPreviewModal";
-import { DEFAULT_ART_PRODUCTS } from "@/lib/catalog";
+import {
+  DEFAULT_ART_PRODUCTS,
+  matchesProductSearch,
+  normalizeSearchText,
+} from "@/lib/catalog";
 import {
   MixSourceRecipe,
   PaintColorName,
@@ -137,7 +141,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
     };
   }, [products, initialCategory]);
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const normalizedSearch = normalizeSearchText(searchQuery);
 
   const filteredProducts = useMemo(() => {
     const matched = products.filter((product) => {
@@ -152,16 +156,7 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           product.price <= 1500) ||
         (priceRange === "OVER_1500" && product.price > 1500);
 
-      const skuVariants = `${product.id} sku ${product.id} sku #${product.id} #${product.id}`;
-      const matchesSearch =
-        !normalizedSearch ||
-        product.name.toLowerCase().includes(normalizedSearch) ||
-        product.category.toLowerCase().includes(normalizedSearch) ||
-        product.description.toLowerCase().includes(normalizedSearch) ||
-        product.badge.toLowerCase().includes(normalizedSearch) ||
-        skuVariants.includes(normalizedSearch) ||
-        Boolean(product.size?.toLowerCase().includes(normalizedSearch)) ||
-        Boolean(product.medium?.toLowerCase().includes(normalizedSearch));
+      const matchesSearch = matchesProductSearch(product, normalizedSearch);
 
       return matchesCategory && matchesPrice && matchesSearch;
     });
@@ -380,10 +375,10 @@ function ArtCatalogInner({ initialCategory }: { initialCategory: string }) {
           </svg>
           <input
             type="search"
-            placeholder="Search by title, SKU, or category..."
+            placeholder="Search in English, বাংলা or Banglish (e.g., calligraphy, রং, tuli)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search art supplies by title, SKU, or category"
+            aria-label="Search products in English, Bangla, or Banglish"
             className="w-full border border-gray-300 dark:border-gray-700 py-2 pl-9 pr-3 rounded-lg bg-white dark:bg-neutral-950 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50 focus:border-[#EC4899]"
           />
         </div>
