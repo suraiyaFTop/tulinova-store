@@ -134,6 +134,14 @@ export default function SupportApplicationForm() {
       return;
     }
 
+    const normalizedPhone = trimmedPhone.replace(/[\s-]+/g, "");
+    if (!/^(?:\+8801\d{9}|01\d{9})$/.test(normalizedPhone)) {
+      setError(
+        "Please enter a valid Bangladeshi phone number (e.g., 017XX-XXXXXX or +880 1XXX-XXXXXX)."
+      );
+      return;
+    }
+
     if (Number.isNaN(parsedQty) || parsedQty < 1 || parsedQty > 200) {
       setError("Please enter a valid quantity between 1 and 200.");
       return;
