@@ -93,7 +93,7 @@ function validateCheckoutFields(fields: {
     errors.phone = "Please enter your phone number.";
   } else if (!BD_PHONE_REGEX.test(normalizedPhone)) {
     errors.phone =
-      "Enter a valid 11-digit Bangladeshi mobile number starting with 013–019 (e.g. 01712-345678).";
+      "Enter a valid 11-digit Bangladeshi mobile number starting with 013–019 (e.g. 017XX-XXXXXX).";
   }
 
   if (!fields.address) {

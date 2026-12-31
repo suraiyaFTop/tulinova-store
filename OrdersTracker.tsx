@@ -826,7 +826,7 @@ export default function OrdersTracker() {
               </span>
               ) or <strong>Phone Number</strong> (e.g.{" "}
               <span className="font-mono font-semibold text-[#BE185D] dark:text-[#F9A8D4]">
-                01711-234567
+                017XX-XXXXXX
               </span>
               ) to see live delivery progress.
             </p>
