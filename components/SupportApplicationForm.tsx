@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import {
+  SUPPORT_APPLICATIONS_STORAGE_KEY,
+  type SupportProgram,
+} from "@/lib/storage";
 
-export type SupportProgram =
-  | "student-discount"
-  | "autistic-child-support"
-  | "orphanage-underprivileged";
+export type { SupportProgram };
 
 interface ProgramOption {
   value: SupportProgram;
@@ -60,7 +61,7 @@ const KIT_OPTIONS = [
   "Other (describe in notes)",
 ];
 
-const STORAGE_KEY = "tulinova_support_applications";
+const STORAGE_KEY = SUPPORT_APPLICATIONS_STORAGE_KEY;
 
 interface SubmittedApplication {
   referenceId: string;

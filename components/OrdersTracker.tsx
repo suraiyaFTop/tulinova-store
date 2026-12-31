@@ -12,8 +12,10 @@ import {
   PaymentStatus,
   ROLE_LABELS,
   RequestStatus,
+  SUPPORT_APPLICATIONS_STORAGE_KEY,
   SessionUser,
   StoreOrder,
+  SupportApplication,
   formatBDT,
   getCartItemKey,
   getPaymentStatusBadgeClass,
@@ -25,6 +27,7 @@ import {
 
 const EMPTY_ORDERS: StoreOrder[] = [];
 const EMPTY_REQUESTS: CustomArtRequest[] = [];
+const EMPTY_SUPPORT_APPLICATIONS: SupportApplication[] = [];
 
 const ORDER_STATUSES: OrderStatus[] = [
   "Pending",
@@ -86,6 +89,20 @@ function getRequestBadgeClass(status: RequestStatus): string {
       return "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800";
     case "Completed":
       return "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border-green-200 dark:border-green-800";
+  }
+}
+
+function getSupportStatusBadgeClass(status: string): string {
+  switch (status) {
+    case "Approved":
+    case "Completed":
+      return "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border-green-200 dark:border-green-800";
+    case "Under Review":
+      return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800";
+    case "Declined":
+      return "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border-red-200 dark:border-red-800";
+    default:
+      return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800";
   }
 }
 
@@ -569,6 +586,10 @@ export default function OrdersTracker() {
     ART_REQUESTS_STORAGE_KEY,
     EMPTY_REQUESTS
   );
+  const [supportApplications] = useLocalStorageState<SupportApplication[]>(
+    SUPPORT_APPLICATIONS_STORAGE_KEY,
+    EMPTY_SUPPORT_APPLICATIONS
+  );
   const [currentUser] = useLocalStorageState<SessionUser | null>(
     CURRENT_USER_STORAGE_KEY,
     null
@@ -596,6 +617,15 @@ export default function OrdersTracker() {
   const visibleOrders = isSearching
     ? orders.filter((order) => matchesOrderLookup(order, trimmedSearch))
     : accountOrders;
+
+  const sortedSupportApplications = [...supportApplications].sort((a, b) => {
+    const timeA = Date.parse(a.submittedAt);
+    const timeB = Date.parse(b.submittedAt);
+    if (Number.isNaN(timeA) && Number.isNaN(timeB)) return 0;
+    if (Number.isNaN(timeA)) return 1;
+    if (Number.isNaN(timeB)) return -1;
+    return timeB - timeA;
+  });
 
   // Order inline editing state
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
@@ -1430,6 +1460,174 @@ export default function OrdersTracker() {
                           Delete
                         </button>
                       </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Section 4: Community Support Applications */}
+      <section
+        aria-labelledby="support-applications-heading"
+        className="space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2
+              id="support-applications-heading"
+              className="text-2xl font-bold"
+            >
+              Community Support Applications ({sortedSupportApplications.length})
+            </h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+              Submitted student, inclusive art care, and orphanage support
+              requests saved in localStorage.
+            </p>
+          </div>
+          <Link
+            href="/community-support#apply"
+            className="rounded-lg border border-[#F472B6]/50 px-3.5 py-2 text-xs font-semibold text-[#DB2777] dark:text-[#F472B6] hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
+          >
+            New Support Application &rarr;
+          </Link>
+        </div>
+
+        {sortedSupportApplications.length === 0 ? (
+          <div className="rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-neutral-900 p-8 text-center space-y-3">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              No community support applications yet. Applications submitted on
+              the Community Support page will appear here.
+            </p>
+            <Link
+              href="/community-support#apply"
+              className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-[#EC4899] to-[#F472B6] px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+            >
+              Go to Community Support
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {sortedSupportApplications.map((app, index) => {
+              const statusLabel = app.status ?? "Pending Review";
+              return (
+                <article
+                  key={`${app.referenceId}-${index}`}
+                  className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-5 space-y-4 hover:border-[#F472B6]/45 transition-colors"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-[#DB2777] dark:text-[#F472B6]">
+                          {app.referenceId}
+                        </span>
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getSupportStatusBadgeClass(
+                            statusLabel
+                          )}`}
+                        >
+                          {statusLabel}
+                        </span>
+                        {app.programLabel && (
+                          <span className="inline-block rounded-full border border-[#F472B6]/35 bg-pink-50 dark:bg-pink-950/35 px-2.5 py-0.5 text-xs font-medium text-[#BE185D] dark:text-[#F9A8D4]">
+                            {app.programLabel}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                        {app.applicantName}
+                      </h3>
+                    </div>
+
+                    <div className="text-left sm:text-right text-xs text-gray-500 dark:text-gray-400">
+                      <p className="font-semibold uppercase tracking-wide">
+                        Submitted
+                      </p>
+                      <p className="mt-0.5 text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {formatOrderDate(app.submittedAt)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-neutral-950/60 p-3.5 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Email
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-gray-900 dark:text-gray-100 break-words">
+                        {app.email}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Phone
+                      </dt>
+                      <dd className="mt-0.5 font-medium font-mono text-gray-900 dark:text-gray-100">
+                        {app.phone}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Institution / Organization
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-gray-900 dark:text-gray-100">
+                        {app.organization}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Requested Kit
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-gray-900 dark:text-gray-100">
+                        {app.kitType}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Quantity
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-gray-900 dark:text-gray-100">
+                        {app.quantity} {app.quantity === 1 ? "kit" : "kits"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Submission Date
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-gray-900 dark:text-gray-100">
+                        {formatOrderDateTime(app.submittedAt)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {(app.verificationId || app.notes || app.attachmentName) && (
+                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                      {app.verificationId && (
+                        <p>
+                          <span className="font-semibold text-gray-700 dark:text-gray-300">
+                            Verification ID:
+                          </span>{" "}
+                          {app.verificationId}
+                        </p>
+                      )}
+                      {app.attachmentName && (
+                        <p>
+                          <span className="font-semibold text-gray-700 dark:text-gray-300">
+                            Document:
+                          </span>{" "}
+                          {app.attachmentName}
+                        </p>
+                      )}
+                      {app.notes && (
+                        <p className="w-full italic">
+                          <span className="not-italic font-semibold text-gray-700 dark:text-gray-300">
+                            Notes:
+                          </span>{" "}
+                          {app.notes}
+                        </p>
+                      )}
                     </div>
                   )}
                 </article>

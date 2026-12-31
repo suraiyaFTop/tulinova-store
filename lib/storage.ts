@@ -7,6 +7,7 @@ export const PRODUCTS_STORAGE_KEY = "tulinova_products";
 export const CART_STORAGE_KEY = "tulinova_cart";
 export const ORDERS_STORAGE_KEY = "tulinova_orders";
 export const ART_REQUESTS_STORAGE_KEY = "tulinova_art_requests";
+export const SUPPORT_APPLICATIONS_STORAGE_KEY = "tulinova_support_applications";
 
 // Keep user/theme keys compatible with any already-registered localStorage accounts.
 export const USERS_STORAGE_KEY = "campusconnect_users";
@@ -152,6 +153,35 @@ export interface CustomArtRequest {
   details: string;
   status: RequestStatus;
   createdAt: string;
+}
+
+export type SupportProgram =
+  | "student-discount"
+  | "autistic-child-support"
+  | "orphanage-underprivileged";
+
+export type SupportApplicationStatus =
+  | "Pending Review"
+  | "Under Review"
+  | "Approved"
+  | "Completed"
+  | "Declined";
+
+export interface SupportApplication {
+  referenceId: string;
+  program: SupportProgram;
+  programLabel: string;
+  applicantName: string;
+  email: string;
+  phone: string;
+  organization: string;
+  verificationId?: string;
+  kitType: string;
+  quantity: number;
+  notes?: string;
+  attachmentName?: string | null;
+  status?: SupportApplicationStatus;
+  submittedAt: string;
 }
 
 export type UserRole = "customer" | "inventory_manager" | "admin";
