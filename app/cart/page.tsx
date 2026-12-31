@@ -61,6 +61,60 @@ type PromoCode = "TULINOVA10" | "WELCOME200";
 const WELCOME200_MIN_SUBTOTAL = 1000;
 const WELCOME200_FLAT_DISCOUNT = 200;
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
+
+type CheckoutField = "name" | "email" | "phone" | "address";
+type CheckoutFieldErrors = Partial<Record<CheckoutField, string>>;
+
+function validateCheckoutFields(fields: {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+}): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+
+  if (!fields.name) {
+    errors.name = "Please enter your full name.";
+  } else if (fields.name.length < 3) {
+    errors.name = "Full name must be at least 3 characters long.";
+  }
+
+  if (!fields.email) {
+    errors.email = "Please enter your email address.";
+  } else if (!EMAIL_REGEX.test(fields.email)) {
+    errors.email =
+      "Please enter a valid email address (e.g. name@example.com).";
+  }
+
+  const normalizedPhone = fields.phone.replace(/[\s-]+/g, "");
+  if (!normalizedPhone) {
+    errors.phone = "Please enter your phone number.";
+  } else if (!BD_PHONE_REGEX.test(normalizedPhone)) {
+    errors.phone =
+      "Enter a valid 11-digit Bangladeshi mobile number starting with 013–019 (e.g. 01712-345678).";
+  }
+
+  if (!fields.address) {
+    errors.address = "Please enter your delivery address.";
+  } else if (fields.address.length < 10) {
+    errors.address =
+      "Delivery address must be at least 10 characters long (include house, road, and area).";
+  } else {
+    const hasLetters = /[a-zA-Z\u0980-\u09FF]/.test(fields.address);
+    const uniqueChars = new Set(
+      fields.address.replace(/\s+/g, "").toLowerCase()
+    ).size;
+    if (!hasLetters || uniqueChars < 3) {
+      errors.address =
+        "Please enter a complete, valid delivery address (house, road, area, or city).";
+    }
+  }
+
+  return errors;
+}
+
 function generateNextOrderNumber(existingOrders: StoreOrder[]): string {
   let maxNumber = 1002;
   for (const order of existingOrders) {
@@ -116,10 +170,20 @@ export default function CartPage() {
   } | null>(null);
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [lastPlacedOrder, setLastPlacedOrder] = useState<StoreOrder | null>(
     null
   );
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+
+  const clearFieldError = (field: CheckoutField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const customerName = customerNameInput ?? currentUser?.name ?? "";
   const email = emailInput ?? currentUser?.email ?? "";
@@ -236,6 +300,7 @@ export default function CartPage() {
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
 
     if (cart.length === 0) {
       setError("Your cart is empty. Add art supplies before placing an order.");
@@ -252,9 +317,17 @@ export default function CartPage() {
     const trimmedExpiry = cardExpiry.trim();
     const cvvDigits = cardCvv.replace(/\D/g, "");
 
-    if (!trimmedName || !trimmedEmail || !trimmedPhone || !trimmedAddress) {
+    const validationErrors = validateCheckoutFields({
+      name: trimmedName,
+      email: trimmedEmail,
+      phone: trimmedPhone,
+      address: trimmedAddress,
+    });
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
       setError(
-        "Please fill in your full name, email, phone number, and shipping address."
+        "Please fix the highlighted fields below before placing your order."
       );
       return;
     }
@@ -660,7 +733,7 @@ export default function CartPage() {
               </div>
             </div>
 
-            <form onSubmit={handlePlaceOrder} className="space-y-3">
+            <form onSubmit={handlePlaceOrder} noValidate className="space-y-3">
               {currentUser && (
                 <p className="text-xs rounded-lg border border-[#F472B6]/35 bg-pink-100/60 dark:bg-pink-950/30 px-3 py-1.5 text-[#BE185D] dark:text-[#F9A8D4]">
                   Name and email auto-filled from your signed-in account (
@@ -680,10 +753,30 @@ export default function CartPage() {
                   type="text"
                   placeholder="Your Full Name"
                   value={customerName}
-                  onChange={(e) => setCustomerNameInput(e.target.value)}
+                  onChange={(e) => {
+                    setCustomerNameInput(e.target.value);
+                    clearFieldError("name");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={
+                    fieldErrors.name ? "checkout-name-error" : undefined
+                  }
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                  className={`w-full border p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
+                    fieldErrors.name
+                      ? "border-red-500 dark:border-red-500 focus:ring-red-400/50"
+                      : "border-gray-300 dark:border-gray-700 focus:ring-[#F472B6]/50"
+                  }`}
                 />
+                {fieldErrors.name && (
+                  <p
+                    id="checkout-name-error"
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                  >
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -698,10 +791,30 @@ export default function CartPage() {
                   type="email"
                   placeholder="Email Address"
                   value={email}
-                  onChange={(e) => setEmailInput(e.target.value)}
+                  onChange={(e) => {
+                    setEmailInput(e.target.value);
+                    clearFieldError("email");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={
+                    fieldErrors.email ? "checkout-email-error" : undefined
+                  }
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                  className={`w-full border p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
+                    fieldErrors.email
+                      ? "border-red-500 dark:border-red-500 focus:ring-red-400/50"
+                      : "border-gray-300 dark:border-gray-700 focus:ring-[#F472B6]/50"
+                  }`}
                 />
+                {fieldErrors.email && (
+                  <p
+                    id="checkout-email-error"
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                  >
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -716,10 +829,30 @@ export default function CartPage() {
                   type="tel"
                   placeholder="e.g. 017XX-XXXXXX"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    clearFieldError("phone");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  aria-describedby={
+                    fieldErrors.phone ? "checkout-phone-error" : undefined
+                  }
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                  className={`w-full border p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
+                    fieldErrors.phone
+                      ? "border-red-500 dark:border-red-500 focus:ring-red-400/50"
+                      : "border-gray-300 dark:border-gray-700 focus:ring-[#F472B6]/50"
+                  }`}
                 />
+                {fieldErrors.phone && (
+                  <p
+                    id="checkout-phone-error"
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                  >
+                    {fieldErrors.phone}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -734,10 +867,30 @@ export default function CartPage() {
                   rows={2}
                   placeholder="House, Road, Area / Campus Hall, City"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    clearFieldError("address");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.address)}
+                  aria-describedby={
+                    fieldErrors.address ? "checkout-address-error" : undefined
+                  }
                   required
-                  className="w-full border border-gray-300 dark:border-gray-700 p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#F472B6]/50"
+                  className={`w-full border p-2 rounded-lg bg-white dark:bg-neutral-950 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 ${
+                    fieldErrors.address
+                      ? "border-red-500 dark:border-red-500 focus:ring-red-400/50"
+                      : "border-gray-300 dark:border-gray-700 focus:ring-[#F472B6]/50"
+                  }`}
                 />
+                {fieldErrors.address && (
+                  <p
+                    id="checkout-address-error"
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                  >
+                    {fieldErrors.address}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
